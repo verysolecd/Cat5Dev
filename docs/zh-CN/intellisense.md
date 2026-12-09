@@ -2,7 +2,7 @@
 
 [← 返回 README](README.zh-CN.md)
 
-Cat5Dev 内置了 VBA 语言服务器（`vba-ls`），在编辑 `.bas_utf` / `.cls_utf` / `.frm_utf` 文件时可以使用以下功能。无需任何配置。
+Cat5Dev 内置了 VBA 语言服务器（`vba-ls`），在编辑 `.bas` / `.cls` / `.frm` 文件时可以使用以下功能。无需任何配置。
 
 | 功能 | 使用方法 |
 |------|----------|

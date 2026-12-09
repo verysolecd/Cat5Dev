@@ -60,6 +60,7 @@ cat5dev.toml
 [project]
 target_project = ""          # 目标 CATIA VBA 项目名称（通过 ⚙️ 按钮设置）
 language = "ja"              # 显示语言 ja / en / zh
+modules_dir = "modules"      # 本地模块目录名（相对 workspace root；禁止 ".."；详见下方说明）
 
 [lint]
 enabled = false              # true 为启用 Lint
@@ -102,9 +103,40 @@ breadcrumbs_sort = "name"    # 面包屑导航的排序方式 position / name / 
 |-----|--------|------|
 | `target_project` | `""` | 要同步的 CATIA VBA 项目名称。通过 ⚙️ 按钮选择后会写入此处 |
 | `language` | `"ja"` | 显示语言（`ja` / `en` / `zh`）。通过 🌐 按钮切换后会写入此处 |
+| `modules_dir` | `"modules"` | **Pull / Push 所用的本地模块目录名**。详见下方 [模块目录 modules_dir](#模块目录-modules_dir) |
 
 > [!NOTE]
 > 旧版本中的 `encoding`（与 CATIA 交换数据时使用的字符编码）已不再使用。Pull / Push 以 Unicode 形式传输正文。旧的 `cat5dev.toml` 中即使保留该项也会被忽略（参见 [字符编码](sync.md#字符编码)）。
+
+### 模块目录 `modules_dir`
+
+Cat5Dev 默认把 Pull 下来的 `.bas / .cls / .frm` 文件放到工作区根目录下的 `modules/` 文件夹里，Push 时也从该文件夹扫描。通过设置 `modules_dir` 可以改成其他名字：
+
+```toml
+[project]
+modules_dir = "modules"       # 默认
+modules_dir = "vba"           # 改成 "vba/"
+modules_dir = "macros"        # 改成 "macros/"
+modules_dir = "src/vba"       # 支持子目录
+```
+
+- **格式**：相对于工作区根目录的**相对路径**，用 `/` 分隔；也可以是绝对路径。
+- **禁止**：路径中包含 `..`（防止 `modules_dir = "../../C:\"` 这类穿越攻击）。遇到非法值会退回默认 `"modules"`。
+- **文件后缀固定**：Pull 下来就是原始的 `.bas / .cls / .frm` 后缀（CATIA VBA 编辑器导出时自带的后缀），不再加 `_utf` 之类的额外后缀。
+- **不用重启**：修改并保存 `cat5dev.toml` 后，下次 Pull / Push 立即生效。VSCode 侧栏的模块树会自动按新目录名刷新。
+- **直接手写也可以**：不需要先走「初始化」命令。在 workspace 根目录手动新建 `cat5dev.toml`，**最小有效配置就是这两行**：
+
+  ```toml
+  [project]
+  modules_dir = "vba"
+  ```
+
+  其他字段（`target_project`、`language`、`[lint]` 等）不写就用默认值。`target_project` 是首次 Pull 前必须填的（或点 ⚙️ 按钮自动从 CATIA 读），但只改目录名不影响。
+
+- **三种方式配置**（按优先级从高到低）：
+  1. **`cat5dev.toml`** 的 `modules_dir` 键（推荐，项目级，可随文件一起提交）
+  2. 暂不支持 VSCode settings（可在此文件里关注后续版本）
+  3. 默认 `"modules"`
 
 ### [lint] / [lint.rules]
 请参阅 [Lint 与格式化程序](lint-format.md#vba-lint)。
@@ -175,13 +207,13 @@ breadcrumbs_sort = "name"    # 面包屑导航的排序方式 position / name / 
 ├── .gitignore                 由 Initialize Project 创建
 ├── .vscode/settings.json      保存 breadcrumbs_sort，以及没有 cat5dev.toml 时的显示语言
 ├── modules/
-│   ├── Module1.bas_utf        标准模块
-│   ├── Class1.cls_utf         类模块
-│   └── UserForm1.frm_utf      用户窗体（仅代码）
+│   ├── Module1.bas        标准模块
+│   ├── Class1.cls         类模块
+│   └── UserForm1.frm      用户窗体（仅代码）
 └── .cat5dev-pull-XXXXXX/      仅在 Pull 期间创建的临时文件夹（仅在失败且无法恢复时保留）
 ```
 
-- 带 `_utf` 的扩展名，用于与 CATIA 以 Shift-JIS 等编码导出的文件相区别。其内容为 UTF-8。
+- 带 `` 的扩展名，用于与 CATIA 以 Shift-JIS 等编码导出的文件相区别。其内容为 UTF-8。
 - 如果 `.cat5dev-pull-XXXXXX/` 仍然保留，请在从其中的 `backup/` 恢复文件之前不要删除它（参见 [同步](sync.md#失败时的安全措施)）。
 
 ### 工作区外

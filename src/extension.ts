@@ -7,7 +7,7 @@ import { VbaDocumentFormatter, registerFormatOnSave } from './formatter';
 import { VbaServer } from './vbaServer';
 import { t, getLanguage, setLanguage, Language } from './i18n';
 import { registerLinter } from './linter';
-import { tomlTemplate, gitignoreTemplate, readProjectSettings, writeTomlProjectKey } from './lintConfig';
+import { tomlTemplate, gitignoreTemplate, readProjectSettings, writeTomlProjectKey, readModulesDir } from './lintConfig';
 import { startLspClient } from './lspClient';
 import { CatiaSync } from './catiaSync';
 import { BridgeFiles } from './bridgeFiles';
@@ -62,7 +62,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     registerFileCommands(context);
 
-    const VBA_SELECTOR = ['bas_utf', 'cls_utf', 'frm_utf'].map(l => ({ language: 'vb', pattern: `**/*.${l}` }));
+    const VBA_SELECTOR = ['bas', 'cls', 'frm'].map(l => ({ language: 'vb', pattern: `**/*.${l}` }));
     context.subscriptions.push(
         vscode.languages.registerDocumentSymbolProvider(VBA_SELECTOR, new VbaDocumentSymbolProvider())
     );
@@ -96,7 +96,7 @@ export function activate(context: vscode.ExtensionContext) {
 
         // Auto-refresh tree when modules folder changes
         const modulesWatcher = vscode.workspace.createFileSystemWatcher(
-            new vscode.RelativePattern(workspaceFolders[0], 'modules/**')
+            new vscode.RelativePattern(workspaceFolders[0], `${readModulesDir(workspaceFolders[0].uri.fsPath)}/**/*.{bas,cls,frm}`)
         );
         modulesWatcher.onDidChange(() => treeProvider.refresh());
         modulesWatcher.onDidCreate(() => treeProvider.refresh());

@@ -11,14 +11,14 @@ type Document struct {
 	Table  *SymbolTable
 	Types  *CompositeResolver
 	Self   TypeRef      // Me の型（クラス・フォームはモジュール名。標準モジュール・不明な拡張子はゼロ値）
-	Module *ModuleEntry // このファイルのモジュール（*_utf 以外なら nil）
+	Module *ModuleEntry // このファイルのモジュール（* 以外なら nil）
 	// Fallback は Table に構文エラーがあるときの、直前の正常な表（サーバーが設定する。nil 可）。
 	// 識別子補完でモジュールレベルの名前を補うのにだけ使う。
 	Fallback *SymbolTable
 }
 
 // NewDocument は Document を作る。table が nil なら空の表、global が nil なら何も解決しない resolver を使う。
-// URI の拡張子が *_utf ならモジュールとして扱い、Me. と自モジュールの Private メンバーを解決できるようにする。
+// URI の拡張子が * ならモジュールとして扱い、Me. と自モジュールの Private メンバーを解決できるようにする。
 func NewDocument(uri, text string, table *SymbolTable, global *CompositeResolver) *Document {
 	return newDocumentWithLines(uri, text, splitLines(text), table, global)
 }

@@ -10,9 +10,9 @@ import (
 type ModuleKind int
 
 const (
-	ModuleStd   ModuleKind = iota // .bas_utf
-	ModuleClass                   // .cls_utf
-	ModuleForm                    // .frm_utf
+	ModuleStd   ModuleKind = iota // .bas
+	ModuleClass                   // .cls
+	ModuleForm                    // .frm
 )
 
 func (k ModuleKind) String() string {
@@ -25,10 +25,10 @@ func (k ModuleKind) String() string {
 	return "std"
 }
 
-var moduleExts = map[string]ModuleKind{".bas_utf": ModuleStd, ".cls_utf": ModuleClass, ".frm_utf": ModuleForm}
+var moduleExts = map[string]ModuleKind{".bas": ModuleStd, ".cls": ModuleClass, ".frm": ModuleForm}
 
 // moduleIdentity はファイル名からモジュール名（拡張子を除いたファイル名）と種別を返す。拡張子は大文字小文字無視。
-// .cls_utf / .frm_utf にはヘッダ（Attribute VB_Name）が無いため、モジュール名＝ファイル名とする。
+// .cls / .frm にはヘッダ（Attribute VB_Name）が無いため、モジュール名＝ファイル名とする。
 func moduleIdentity(path string) (name string, kind ModuleKind, ok bool) {
 	base := path
 	if i := strings.LastIndexAny(base, `/\`); i >= 0 {
@@ -81,7 +81,7 @@ func isASCIILetter(b byte) bool { return (b >= 'a' && b <= 'z') || (b >= 'A' && 
 
 // pathToURI は vscode-uri と同じ形の file: URI を作る: ドライブ文字は小文字、":" は %3A、
 // [A-Za-z0-9-._~/] 以外は UTF-8 のバイトごとに %XX（大文字）。
-// 例: c:\Work\TK612_プラ\a.cls_utf → file:///c%3A/Work/TK612_%E3%83%97%E3%83%A9/a.cls_utf
+// 例: c:\Work\TK612_プラ\a.cls → file:///c%3A/Work/TK612_%E3%83%97%E3%83%A9/a.cls
 func pathToURI(path string) string {
 	p := strings.ReplaceAll(path, `\`, "/")
 	authority := ""

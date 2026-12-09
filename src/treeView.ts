@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import { t } from './i18n';
-import { readProjectSettings } from './lintConfig';
+import { readProjectSettings, resolveModulesDir } from './lintConfig';
 
 export class CatiaTreeNode extends vscode.TreeItem {
     constructor(
@@ -118,13 +118,13 @@ export class CatiaVbaTreeProvider implements vscode.TreeDataProvider<CatiaTreeNo
     }
 
     private loadLocalModules(rootPath: string): CatiaTreeNode[] {
-        const modulesDir = path.join(rootPath, 'modules');
+        const modulesDir = resolveModulesDir(rootPath);
         if (!fs.existsSync(modulesDir)) { return []; }
 
         const extToType: Record<string, string> = {
-            '.bas_utf': '1',
-            '.cls_utf': '2',
-            '.frm_utf': '3',
+            '.bas': '1',
+            '.cls': '2',
+            '.frm': '3',
         };
 
         const nodes: CatiaTreeNode[] = [];

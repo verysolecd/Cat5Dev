@@ -7,7 +7,7 @@ exports.run = async () => {
     const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
     assert.ok(root && path.basename(root) === 'workspace', 'isolated workspace required');
     const source = 'Sub Test()\nDim value_ As Long\nDebug.Print value_\nMsgBox Prompt:="hello"\nEnd Sub\n';
-    const document = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(root, 'modules', 'Smoke.bas_utf')));
+    const document = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(root, 'modules', 'Smoke.bas')));
     const extensionRoot = process.env.CAT5DEV_SMOKE_EXTENSION_ROOT || path.resolve(__dirname, '..');
     const extension = vscode.extensions.all.find(e => path.resolve(e.extensionPath).toLowerCase() === path.resolve(extensionRoot).toLowerCase());
     assert.ok(extension, 'development extension loaded'); await extension.activate();

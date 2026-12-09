@@ -4,15 +4,15 @@ import * as path from 'path';
 import { VbaServer } from './vbaServer';
 import { formatVbaDocument } from './formatter';
 import { t } from './i18n';
-import { readFormatterOptions, readProjectSettings, writeTomlProjectKey } from './lintConfig';
+import { readFormatterOptions, readProjectSettings, writeTomlProjectKey, resolveModulesDir } from './lintConfig';
 import { OperationContext, SyncBusyError, SyncOperationManager } from './syncOperation';
 import { CatiaExecutionError, EXIT, ExecutionOptions, createCatiaRequest, runCatiaRequest } from './catiaExecution';
 import { BRIDGE_PROJECT_NAME, CatiaModuleText, CatiaRequest, CatiaResult, normalizeModuleText, safeFileName, stripBom } from './catiaTypes';
 import { BridgeFileError, BridgeFiles } from './bridgeFiles';
 import { PullConflictError, PullRecoveryError, applyPull, captureModules, listPullDeletions } from './pullTransaction';
 
-const moduleExtension = /\.(bas_utf|cls_utf|frm_utf)$/i;
-const extensionForType = { 1: '.bas_utf', 2: '.cls_utf', 3: '.frm_utf' };
+const moduleExtension = /\.(bas|cls|frm)$/i;
+const extensionForType: Record<number, string> = { 1: '.bas', 2: '.cls', 3: '.frm' };
 
 /** How CatiaSync runs catia-run.exe; `bridge` prepares the bridge master once per operation. */
 export interface SyncExecutionOptions extends Omit<ExecutionOptions, 'bridgeMaster' | 'log'> { bridge?: BridgeFiles }
@@ -143,7 +143,7 @@ export class CatiaSync {
     }
     push(): Promise<void | undefined> {
         return this.run('push', async (context, root) => {
-            const directory = path.join(root, 'modules');
+            const directory = resolveModulesDir(root);
             if (!fs.existsSync(directory)) { void vscode.window.showInformationMessage(t('error.noModulesDir')); return; }
             const files = fs.readdirSync(directory).filter(name => moduleExtension.test(name));
             if (!files.length) { void vscode.window.showInformationMessage(t('error.noModuleFiles')); return; }
@@ -165,7 +165,7 @@ export class CatiaSync {
                 if (!stat.isFile() || stat.isSymbolicLink()) { throw new Error(`Not a regular module: ${file}`); }
                 // Editors may save UTF-8 with BOM; strip it so it is neither compared nor sent to CATIA.
                 const text = stripBom(fs.readFileSync(fullPath, 'utf8')).trimEnd();
-                local.push({ name, type: /\.cls_utf$/i.test(file) ? 2 : /\.frm_utf$/i.test(file) ? 3 : 1,
+                local.push({ name, type: /\.cls$/i.test(file) ? 2 : /\.frm$/i.test(file) ? 3 : 1,
                     text, comparable: normalizeModuleText(text) });
             }
             const longNames = local.filter(item => item.name.length > 31).map(item => item.name);
@@ -176,7 +176,8 @@ export class CatiaSync {
                 const remoteByName = new Map(remote.items.map(item => [item.name.toLowerCase(), item]));
                 const changed = local.filter(item => {
                     const other = remoteByName.get(item.name.toLowerCase());
-                    return !other || other.type !== item.type || item.comparable !== normalizeModuleText(fs.readFileSync(path.join(check.directory, other.file), 'utf8'));
+                    if (!other || other.type !== item.type) { return true; }
+                    return item.comparable !== normalizeModuleText(fs.readFileSync(path.join(check.directory, other.file), 'utf8'));
                 });
                 const missing = remote.items.filter(item => !seen.has(item.name.toLowerCase())).map(item => item.name);
                 if (!changed.length && !missing.length) { void vscode.window.showInformationMessage(t('info.noChanges', String(local.length))); return; }

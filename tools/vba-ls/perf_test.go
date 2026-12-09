@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// sampleFiles は CAT5DEV_SAMPLE_DIR 配下の VBA モジュール（*.bas_utf / *.cls_utf / *.frm_utf）を返す。
+// sampleFiles は CAT5DEV_SAMPLE_DIR 配下の VBA モジュール（*.bas / *.cls / *.frm）を返す。
 // 環境変数が未設定ならテストを Skip する。
 func sampleFiles(t *testing.T) []string {
 	t.Helper()
@@ -24,7 +24,7 @@ func sampleFiles(t *testing.T) []string {
 		t.Skip("CAT5DEV_SAMPLE_DIR が未設定")
 	}
 	var files []string
-	for _, pat := range []string{"*.bas_utf", "*.cls_utf", "*.frm_utf"} {
+	for _, pat := range []string{"*.bas", "*.cls", "*.frm"} {
 		m, err := filepath.Glob(filepath.Join(dir, pat))
 		if err != nil {
 			t.Fatal(err)
@@ -358,20 +358,20 @@ func TestWorkspaceIndexSampleDir(t *testing.T) {
 	// 抜き取り検査（サンプルに該当のモジュールがあるときだけ）
 	db := sampleTLB(t)
 	types := NewDefaultResolver(db, ws.TypesProvider(), ws.ModulesProvider())
-	if e := ws.Entry(filepath.Join(dir, "Main.bas_utf")); e != nil {
+	if e := ws.Entry(filepath.Join(dir, "Main.bas")); e != nil {
 		for _, name := range []string{"Dump", "ShowAlert", "DEBUG_MODE"} {
 			if _, ok := types.Member(TypeRef{Lib: moduleLib, Name: "Main"}, name); !ok {
 				t.Errorf("Main.%s が引けない", name)
 			}
 		}
 	}
-	if e := ws.Entry(filepath.Join(dir, "frmMain.frm_utf")); e != nil {
+	if e := ws.Entry(filepath.Join(dir, "frmMain.frm")); e != nil {
 		self := types.WithLocal(newSelfProvider(e))
 		if _, ok := self.Member(e.selfRef(), "Hide"); !ok {
 			t.Error("frmMain の Me.Hide が引けない")
 		}
 	}
-	if e := ws.Entry(filepath.Join(dir, "clsPcHoleInfo.cls_utf")); e != nil {
+	if e := ws.Entry(filepath.Join(dir, "clsPcHoleInfo.cls")); e != nil {
 		if _, ok := types.WithLocal(newSelfProvider(e)).Member(e.selfRef(), "Delete"); !ok {
 			t.Error("clsPcHoleInfo の Me.Delete が引けない")
 		}

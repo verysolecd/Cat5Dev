@@ -37,7 +37,7 @@ Module._load = originalLoad;
 function setup(t, options = {}) {
     const root = fixture(t); fs.mkdirSync(path.join(root, 'modules'));
     fs.writeFileSync(path.join(root, 'cat5dev.toml'), `[project]\ntarget_project = "${options.noTarget ? '' : 'Review'}"\nlanguage = "ja"\nencoding = "shift_jis"\n`);
-    const localFiles = options.localFiles || { 'C5D_UserModule.bas_utf': 'old', 'LocalOnly.cls_utf': 'local' };
+    const localFiles = options.localFiles || { 'C5D_UserModule.bas': 'old', 'LocalOnly.cls': 'local' };
     for (const [name, content] of Object.entries(localFiles)) fs.writeFileSync(path.join(root, 'modules', name), content);
     state = { root, events: [], choice: options.choice, selection: options.selection, documents: options.documents, hangNotifications: options.hangNotifications };
     const steps = [], applies = [], deletes = [];
@@ -85,8 +85,8 @@ test('Pull overwrite has no confirmation; only missing-file deletion is confirme
         await sync.pull();
         const directory = path.join(root, 'modules');
         assert.equal(events.filter(e => e[0] === 'warning').length, 1);
-        assert.equal(fs.readFileSync(path.join(directory, 'C5D_UserModule.bas_utf'), 'utf8'), choice ? 'new source\n' : 'old');
-        assert.equal(fs.existsSync(path.join(directory, 'LocalOnly.cls_utf')), choice !== 'delete');
+        assert.equal(fs.readFileSync(path.join(directory, 'C5D_UserModule.bas'), 'utf8'), choice ? 'new source\n' : 'old');
+        assert.equal(fs.existsSync(path.join(directory, 'LocalOnly.cls')), choice !== 'delete');
         assert.equal(events.some(e => e[0] === 'error'), false);
     }
 });
@@ -94,7 +94,7 @@ test('target selection cancellation and Pull failure preserve local content', as
     for (const options of [{ noTarget: true }, { fail: 'pull' }]) {
         const { root, sync, steps, events } = setup(t, options);
         await sync.pull();
-        assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas_utf'), 'utf8'), 'old');
+        assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas'), 'utf8'), 'old');
         assert.ok(!events.some(e => e[0] === 'info' && e[1].includes('正常にプル')));
         if (options.noTarget) assert.deepEqual(steps, ['list']);
     }
@@ -103,22 +103,22 @@ test('nested target selection uses the same operation and completes before retur
     const { sync, steps, root } = setup(t, { noTarget: true, selection: 'Review', choice: 'keep' });
     await sync.pull(); assert.deepEqual(steps, ['list', 'pull']);
     assert.ok(!fs.existsSync(path.join(root, 'locks', 'active')));
-    assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas_utf'), 'utf8'), 'new source\n');
+    assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas'), 'utf8'), 'new source\n');
 });
 test('edits saved during export abort local application', async t => {
     const { root, sync, events } = setup(t, { choice: 'keep', beforeResult: request => {
-        if (request.kind === 'pull') fs.writeFileSync(path.join(state.root, 'modules', 'C5D_UserModule.bas_utf'), 'edited during export');
+        if (request.kind === 'pull') fs.writeFileSync(path.join(state.root, 'modules', 'C5D_UserModule.bas'), 'edited during export');
     } });
     await sync.pull();
-    assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas_utf'), 'utf8'), 'edited during export');
+    assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas'), 'utf8'), 'edited during export');
     assert.ok(events.some(e => e[0] === 'warning' && e[1].includes('ローカル変更')));
 });
 test('dirty updated modules abort, while dirty kept local-only modules are preserved', async t => {
-    for (const filename of ['C5D_UserModule.bas_utf', 'LocalOnly.cls_utf']) {
+    for (const filename of ['C5D_UserModule.bas', 'LocalOnly.cls']) {
         const { sync, root, events } = setup(t, { choice: 'keep' });
         state.documents = [{ isDirty: true, uri: { fsPath: path.join(root, 'modules', filename) } }];
         await sync.pull();
-        assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas_utf'), 'utf8'), filename.startsWith('C5D') ? 'old' : 'new source\n');
+        assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas'), 'utf8'), filename.startsWith('C5D') ? 'old' : 'new source\n');
         assert.ok(!events.some(e => e[0] === 'error'));
     }
 });
@@ -136,7 +136,7 @@ test('Push failure never reports success and always releases settled lock', asyn
 test('Pull normalizes CATIA CRLF output to LF with a single trailing newline', async t => {
     const { root, sync, events } = setup(t, { choice: 'keep', remoteSource: 'Sub A()\r\n    x = 1\r\nEnd Sub\r\n\r\n' });
     await sync.pull();
-    assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas_utf'), 'utf8'), 'Sub A()\n    x = 1\nEnd Sub\n');
+    assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas'), 'utf8'), 'Sub A()\n    x = 1\nEnd Sub\n');
     assert.ok(!events.some(e => e[0] === 'error'));
 });
 test('Push treats line-ending-only differences as unchanged', async t => {
@@ -144,7 +144,7 @@ test('Push treats line-ending-only differences as unchanged', async t => {
         ['Sub A()\n    x = 1\nEnd Sub\n', 'Sub A()\r\n    x = 1\r\nEnd Sub\r\n'],
         ['Sub A()\r\n    x = 1\r\nEnd Sub\r\n', 'Sub A()\n    x = 1\nEnd Sub\n']
     ]) {
-        const { sync, steps, events } = setup(t, { localFiles: { 'C5D_UserModule.bas_utf': local }, remoteSource: Buffer.from(remote) });
+        const { sync, steps, events } = setup(t, { localFiles: { 'C5D_UserModule.bas': local }, remoteSource: Buffer.from(remote) });
         await sync.push();
         assert.deepEqual(steps, ['check']);
         assert.ok(events.some(e => e[0] === 'info' && e[1].includes('変更されていません')), JSON.stringify(events));
@@ -154,7 +154,7 @@ test('Push treats line-ending-only differences as unchanged', async t => {
 test('Push still transfers real changes under CRLF and sends the local text unchanged', async t => {
     let sent;
     const { sync, steps, events } = setup(t, {
-        localFiles: { 'C5D_UserModule.bas_utf': 'Sub B()\r\n    x = 2\r\nEnd Sub\r\n' },
+        localFiles: { 'C5D_UserModule.bas': 'Sub B()\r\n    x = 2\r\nEnd Sub\r\n' },
         remoteSource: 'Sub A()\r\n    x = 1\r\nEnd Sub\r\n',
         beforeResult: request => { if (request.kind === 'push') sent = request.modules[0].text; }
     });
@@ -166,7 +166,7 @@ test('Push still transfers real changes under CRLF and sends the local text unch
 const deletionRemote = [{ name: 'A', type: 1, text: 'Sub A()\r\nEnd Sub\r\n' }, { name: 'B', type: 1, text: 'Sub B()\r\nEnd Sub\r\n' }];
 const has = (events, kind, text) => events.some(e => e[0] === kind && e[1].includes(text));
 test('Push deletion-only: delete removes CATIA-only modules without reporting zero pushes', async t => {
-    const { sync, steps, applies, deletes, events, root } = setup(t, { choice: 'delete', localFiles: { 'A.bas_utf': 'Sub A()\nEnd Sub\n' }, remote: deletionRemote });
+    const { sync, steps, applies, deletes, events, root } = setup(t, { choice: 'delete', localFiles: { 'A.bas': 'Sub A()\nEnd Sub\n' }, remote: deletionRemote });
     await sync.push();
     assert.deepEqual(steps, ['check', 'push']);
     assert.deepEqual(applies, []); assert.deepEqual(deletes, ['B']);
@@ -178,13 +178,13 @@ test('Push deletion-only: delete removes CATIA-only modules without reporting ze
     assert.ok(!fs.existsSync(path.join(root, 'locks', 'active')));
 });
 test('Push deletion-only: keep reports no changes and cancel aborts without pushing', async t => {
-    const kept = setup(t, { choice: 'keep', localFiles: { 'A.bas_utf': 'Sub A()\nEnd Sub\n' }, remote: deletionRemote });
+    const kept = setup(t, { choice: 'keep', localFiles: { 'A.bas': 'Sub A()\nEnd Sub\n' }, remote: deletionRemote });
     await kept.sync.push();
     assert.deepEqual(kept.steps, ['check']);
     assert.ok(has(kept.events, 'warning', 'B'));
     assert.ok(has(kept.events, 'info', '変更されていません'), JSON.stringify(kept.events));
     assert.ok(!kept.events.some(e => e[0] === 'error'));
-    const cancelled = setup(t, { localFiles: { 'A.bas_utf': 'Sub A()\nEnd Sub\n' }, remote: deletionRemote });
+    const cancelled = setup(t, { localFiles: { 'A.bas': 'Sub A()\nEnd Sub\n' }, remote: deletionRemote });
     await cancelled.sync.push();
     assert.deepEqual(cancelled.steps, ['check']);
     assert.ok(has(cancelled.events, 'info', 'プッシュを中止しました。'), JSON.stringify(cancelled.events));
@@ -193,20 +193,20 @@ test('Push deletion-only: keep reports no changes and cancel aborts without push
 });
 test('Push with only a new UserForm still syncs deletions, or stops when kept', async t => {
     const remote = [{ name: 'B', type: 1, text: 'Sub B()\r\nEnd Sub\r\n' }];
-    const deleted = setup(t, { choice: 'delete', localFiles: { 'F.frm_utf': 'form' }, remote });
+    const deleted = setup(t, { choice: 'delete', localFiles: { 'F.frm': 'form' }, remote });
     await deleted.sync.push();
     assert.deepEqual(deleted.steps, ['check', 'push']);
     assert.deepEqual(deleted.applies, []); assert.deepEqual(deleted.deletes, ['B']);
     assert.ok(has(deleted.events, 'warning', 'UserForm'), JSON.stringify(deleted.events));
     assert.ok(has(deleted.events, 'info', '1 個のモジュールをCATIAから削除しました。'));
-    const kept = setup(t, { choice: 'keep', localFiles: { 'F.frm_utf': 'form' }, remote });
+    const kept = setup(t, { choice: 'keep', localFiles: { 'F.frm': 'form' }, remote });
     await kept.sync.push();
     assert.deepEqual(kept.steps, ['check']);
     assert.ok(has(kept.events, 'warning', 'UserForm'));
     assert.ok(has(kept.events, 'info', 'プッシュ対象のファイルがなくなった'), JSON.stringify(kept.events));
 });
 test('Push with changes and deletions applies both and mentions deletion sync', async t => {
-    const { sync, steps, applies, deletes, events } = setup(t, { choice: 'delete', localFiles: { 'A.bas_utf': 'Sub A()\n    x = 1\nEnd Sub\n' }, remote: deletionRemote });
+    const { sync, steps, applies, deletes, events } = setup(t, { choice: 'delete', localFiles: { 'A.bas': 'Sub A()\n    x = 1\nEnd Sub\n' }, remote: deletionRemote });
     await sync.push();
     assert.deepEqual(steps, ['check', 'push']);
     assert.deepEqual(applies, ['A']); assert.deepEqual(deletes, ['B']);
@@ -214,14 +214,14 @@ test('Push with changes and deletions applies both and mentions deletion sync', 
     assert.ok(!has(events, 'info', 'CATIAから削除しました'));
 });
 test('Push without changes or deletions reports no changes without confirmation', async t => {
-    const { sync, steps, events } = setup(t, { choice: 'delete', localFiles: { 'A.bas_utf': 'Sub A()\nEnd Sub\n' }, remote: [deletionRemote[0]] });
+    const { sync, steps, events } = setup(t, { choice: 'delete', localFiles: { 'A.bas': 'Sub A()\nEnd Sub\n' }, remote: [deletionRemote[0]] });
     await sync.push();
     assert.deepEqual(steps, ['check']);
     assert.ok(!events.some(e => e[0] === 'warning'), JSON.stringify(events));
     assert.ok(has(events, 'info', '変更されていません'));
 });
 test('Push deletion-only failure reports error, no success, and releases lock', async t => {
-    const { sync, steps, events, root } = setup(t, { fail: 'push', choice: 'delete', localFiles: { 'A.bas_utf': 'Sub A()\nEnd Sub\n' }, remote: deletionRemote });
+    const { sync, steps, events, root } = setup(t, { fail: 'push', choice: 'delete', localFiles: { 'A.bas': 'Sub A()\nEnd Sub\n' }, remote: deletionRemote });
     await sync.push();
     assert.deepEqual(steps, ['check', 'push']);
     assert.ok(events.some(e => e[0] === 'error'), JSON.stringify(events));
@@ -234,11 +234,11 @@ const unsavedWarning = '未保存の変更があります';
 const dirtyDoc = fsPath => ({ isDirty: true, uri: { fsPath } });
 test('Push with unsaved module files asks first and cancels before contacting CATIA', async t => {
     const { sync, steps, events, root } = setup(t);
-    state.documents = [dirtyDoc(path.join(root, 'modules', 'C5D_UserModule.bas_utf'))];
+    state.documents = [dirtyDoc(path.join(root, 'modules', 'C5D_UserModule.bas'))];
     await sync.push();
     assert.deepEqual(steps, []);
-    assert.ok(events.some(e => e[0] === 'warning' && e[1].includes(unsavedWarning) && e[1].includes('C5D_UserModule.bas_utf')), JSON.stringify(events));
-    assert.ok(!events.some(e => e[0] === 'warning' && e[1].includes('LocalOnly.cls_utf')));
+    assert.ok(events.some(e => e[0] === 'warning' && e[1].includes(unsavedWarning) && e[1].includes('C5D_UserModule.bas')), JSON.stringify(events));
+    assert.ok(!events.some(e => e[0] === 'warning' && e[1].includes('LocalOnly.cls')));
     assert.ok(has(events, 'info', 'プッシュを中止しました。'), JSON.stringify(events));
     assert.ok(!events.some(e => e[0] === 'error'));
     assert.ok(!fs.existsSync(path.join(root, 'locks', 'active')));
@@ -249,7 +249,7 @@ test('Push with unsaved module files continues with the content saved on disk', 
         choice: 'continue',
         beforeResult: request => { if (request.kind === 'push') sent = request.modules[0].text; }
     });
-    state.documents = [dirtyDoc(path.join(root, 'modules', 'C5D_UserModule.bas_utf'))];
+    state.documents = [dirtyDoc(path.join(root, 'modules', 'C5D_UserModule.bas'))];
     await sync.push();
     assert.ok(has(events, 'warning', unsavedWarning), JSON.stringify(events));
     assert.deepEqual(steps, ['check', 'push']);
@@ -276,27 +276,27 @@ test('Push ignores dirty documents that are not Push targets', async t => {
 });
 test('Push detects unsaved module files regardless of path case', async t => {
     const { sync, steps, events, root } = setup(t);
-    state.documents = [dirtyDoc(path.join(root, 'modules', 'C5D_UserModule.bas_utf').toUpperCase())];
+    state.documents = [dirtyDoc(path.join(root, 'modules', 'C5D_UserModule.bas').toUpperCase())];
     await sync.push();
     assert.ok(has(events, 'warning', unsavedWarning), JSON.stringify(events));
     assert.deepEqual(steps, []);
 });
 test('Push unsaved warning comes before project selection', async t => {
     const { sync, steps, events, root } = setup(t, { noTarget: true, selection: 'Review' });
-    state.documents = [dirtyDoc(path.join(root, 'modules', 'C5D_UserModule.bas_utf'))];
+    state.documents = [dirtyDoc(path.join(root, 'modules', 'C5D_UserModule.bas'))];
     await sync.push();
     assert.deepEqual(steps, []);
     assert.ok(has(events, 'warning', unsavedWarning), JSON.stringify(events));
     assert.ok(has(events, 'info', 'プッシュを中止しました。'));
 });
 test('Push strips a UTF-8 BOM before comparing and sending', async t => {
-    const same = setup(t, { localFiles: { 'C5D_UserModule.bas_utf': '﻿Sub A()\r\n    x = 1\r\nEnd Sub\r\n' }, remoteSource: 'Sub A()\r\n    x = 1\r\nEnd Sub\r\n' });
+    const same = setup(t, { localFiles: { 'C5D_UserModule.bas': '﻿Sub A()\r\n    x = 1\r\nEnd Sub\r\n' }, remoteSource: 'Sub A()\r\n    x = 1\r\nEnd Sub\r\n' });
     await same.sync.push();
     assert.deepEqual(same.steps, ['check']);
     assert.ok(has(same.events, 'info', '変更されていません'), JSON.stringify(same.events));
     let sent;
     const changed = setup(t, {
-        localFiles: { 'C5D_UserModule.bas_utf': '﻿Sub B()\r\n    x = 2\r\nEnd Sub\r\n' },
+        localFiles: { 'C5D_UserModule.bas': '﻿Sub B()\r\n    x = 2\r\nEnd Sub\r\n' },
         remoteSource: 'Sub A()\r\n    x = 1\r\nEnd Sub\r\n',
         beforeResult: request => { if (request.kind === 'push') sent = request.modules[0].text; }
     });
@@ -312,10 +312,10 @@ test('Pull/Push finish and release the lock without waiting for notifications to
         { label: 'pull deletion cancelled', op: 'pull', options: {}, expect: ['info', 'プル'] },
         { label: 'pull failure', op: 'pull', options: { fail: 'pull' }, expect: ['error', ''] },
         { label: 'pull local change conflict', op: 'pull', options: { choice: 'keep', beforeResult: request => {
-            if (request.kind === 'pull') fs.writeFileSync(path.join(state.root, 'modules', 'C5D_UserModule.bas_utf'), 'edited');
+            if (request.kind === 'pull') fs.writeFileSync(path.join(state.root, 'modules', 'C5D_UserModule.bas'), 'edited');
         } }, expect: ['warning', 'ローカル変更'] },
         { label: 'push success', op: 'push', options: { choice: 'keep' }, expect: ['info', 'プッシュしました'] },
-        { label: 'push no changes', op: 'push', options: { localFiles: { 'A.bas_utf': 'Sub A()\nEnd Sub\n' }, remote: [deletionRemote[0]] }, expect: ['info', '変更されていません'] },
+        { label: 'push no changes', op: 'push', options: { localFiles: { 'A.bas': 'Sub A()\nEnd Sub\n' }, remote: [deletionRemote[0]] }, expect: ['info', '変更されていません'] },
         { label: 'push failure', op: 'push', options: { fail: 'check' }, expect: ['error', ''] },
     ];
     for (const c of cases) {
@@ -345,9 +345,9 @@ test('Pull and check read m<i>.txt as UTF-8; the cat5dev.toml encoding is ignore
     const source = 'Sub A()\r\n    MsgBox "日本語 🙂 中文"\r\nEnd Sub\r\n';
     const pulled = setup(t, { choice: 'keep', remoteSource: Buffer.from(source, 'utf8') });
     await pulled.sync.pull();
-    assert.equal(fs.readFileSync(path.join(pulled.root, 'modules', 'C5D_UserModule.bas_utf'), 'utf8'), 'Sub A()\n    MsgBox "日本語 🙂 中文"\nEnd Sub\n');
+    assert.equal(fs.readFileSync(path.join(pulled.root, 'modules', 'C5D_UserModule.bas'), 'utf8'), 'Sub A()\n    MsgBox "日本語 🙂 中文"\nEnd Sub\n');
     assert.ok(!pulled.events.some(e => e[0] === 'error'), JSON.stringify(pulled.events));
-    const unchanged = setup(t, { localFiles: { 'C5D_UserModule.bas_utf': 'Sub A()\n    MsgBox "日本語 🙂 中文"\nEnd Sub\n' }, remoteSource: Buffer.from(source, 'utf8') });
+    const unchanged = setup(t, { localFiles: { 'C5D_UserModule.bas': 'Sub A()\n    MsgBox "日本語 🙂 中文"\nEnd Sub\n' }, remoteSource: Buffer.from(source, 'utf8') });
     await unchanged.sync.push();
     assert.deepEqual(unchanged.steps, ['check']);
     assert.ok(has(unchanged.events, 'info', '変更されていません'), JSON.stringify(unchanged.events));
@@ -355,7 +355,7 @@ test('Pull and check read m<i>.txt as UTF-8; the cat5dev.toml encoding is ignore
 test('Push sends the local text unchanged in request.json, including characters outside Shift_JIS', async t => {
     let request;
     const { sync, steps, events } = setup(t, {
-        localFiles: { 'C5D_UserModule.bas_utf': 'Sub B()\r\n    s = "🙂 中文"\r\nEnd Sub\r\n' },
+        localFiles: { 'C5D_UserModule.bas': 'Sub B()\r\n    s = "🙂 中文"\r\nEnd Sub\r\n' },
         beforeResult: r => { if (r.kind === 'push') request = { ...r, files: fs.readdirSync(r.directory) }; }
     });
     await sync.push();
@@ -386,12 +386,12 @@ test('exit codes 10, 13 and 14 show dedicated messages and release the lock; 2 a
         assert.ok(has(events, 'error', text), `${exitCode}: ${JSON.stringify(events)}`);
         assert.equal(events.filter(e => e[0] === 'error').length, 1, String(exitCode));
         assert.ok(!fs.existsSync(path.join(root, 'locks', 'active')), String(exitCode));
-        assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas_utf'), 'utf8'), 'old');
+        assert.equal(fs.readFileSync(path.join(root, 'modules', 'C5D_UserModule.bas'), 'utf8'), 'old');
     }
 });
 test('exit 15 (another catia-run.exe is running) is a busy warning, not a CATIA restart, and releases the lock', async t => {
     for (const kind of ['pull', 'push']) {
-        const { sync, events, root, steps } = setup(t, { exitCode: 15, localFiles: { 'C5D_UserModule.bas_utf': 'changed' } });
+        const { sync, events, root, steps } = setup(t, { exitCode: 15, localFiles: { 'C5D_UserModule.bas': 'changed' } });
         await sync[kind]();
         assert.deepEqual(steps, [kind === 'push' ? 'check' : 'pull'], kind);
         assert.ok(has(events, 'warning', '別の CATIA 操作（catia-run.exe）がまだ実行中です'), `${kind}: ${JSON.stringify(events)}`);

@@ -169,7 +169,7 @@ format_on_pull = false             # Pull で取り込んだファイルを整�
 フォーマッタ本体 `vbafmt.exe`（拡張機能フォルダの `bin/` にあります）は単体のコマンドとしても使えます。ファイル（または標準入力）を 1 つ受け取り、整形結果を標準出力に書き出します。`cat5dev.toml` は読まず、オプションは引数で指定します（一覧は `vbafmt.exe -h`）。
 
 ```bat
-vbafmt.exe modules\Module1.bas_utf > Module1_formatted.bas_utf
-vbafmt.exe --normalize-comma-spacing modules\Module1.bas_utf
-vbafmt.exe --check modules\Module1.bas_utf   :: 整形が必要なら終了コード 1（CI 向け）
+vbafmt.exe modules\Module1.bas > Module1_formatted.bas
+vbafmt.exe --normalize-comma-spacing modules\Module1.bas
+vbafmt.exe --check modules\Module1.bas   :: 整形が必要なら終了コード 1（CI 向け）
 ```

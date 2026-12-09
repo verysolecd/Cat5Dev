@@ -6,6 +6,7 @@ const Module = require('node:module');
 const watchers = [];
 const vscode = {
     workspace: {
+        workspaceFolders: [{ uri: { fsPath: __dirname } }],
         createFileSystemWatcher(glob) {
             const w = { glob, dispose() {} };
             watchers.push(w);
@@ -35,12 +36,12 @@ Module._load = originalLoad;
 
 test('client options forward file events and only accept file: documents', () => {
     const watcher = { glob: 'x' };
-    const opts = lsp.buildClientOptions(watcher);
+    const opts = lsp.buildClientOptions(watcher, __dirname);
     assert.equal(opts.synchronize.fileEvents, watcher);
     assert.deepEqual(opts.documentSelector, [
-        { scheme: 'file', language: 'vb', pattern: '**/*.bas_utf' },
-        { scheme: 'file', language: 'vb', pattern: '**/*.cls_utf' },
-        { scheme: 'file', language: 'vb', pattern: '**/*.frm_utf' },
+        { scheme: 'file', language: 'vb', pattern: 'modules/**.bas' },
+        { scheme: 'file', language: 'vb', pattern: 'modules/**.cls' },
+        { scheme: 'file', language: 'vb', pattern: 'modules/**.frm' },
     ]);
 });
 
@@ -51,7 +52,7 @@ test('startLspClient registers a module watcher and passes it to the client', as
         const ctx = { extensionPath: __dirname, subscriptions: [] };
         lsp.startLspClient(ctx);
         assert.equal(watchers.length, 1);
-        assert.equal(watchers[0].glob, '**/*.{bas_utf,cls_utf,frm_utf}');
+        assert.equal(watchers[0].glob, 'modules/**/*.{bas,cls,frm}');
         assert.ok(ctx.subscriptions.includes(watchers[0]));
         assert.equal(clients.length, 1);
         assert.equal(clients[0].clientOptions.synchronize.fileEvents, watchers[0]);

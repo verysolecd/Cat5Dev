@@ -39,7 +39,7 @@ type docState struct {
 	tableGen int           // table の元になった世代
 	timer    *time.Timer   // 予約中の再解析
 	ready    chan struct{} // 最新の世代の解析待ち。解析が追いついたら close して nil にする
-	entry    *ModuleEntry  // table から作った自モジュールの entry（Me. 用。*_utf 以外は nil）
+	entry    *ModuleEntry  // table から作った自モジュールの entry（Me. 用。* 以外は nil）
 	// goodTable は構文エラーの無かった最後の表。入力途中のブロックの未完（Do / For の未終端など）で
 	// 後ろの宣言が表から落ちている間、識別子補完の候補を補うのに使う（解決・診断には使わない）。
 	goodTable *SymbolTable

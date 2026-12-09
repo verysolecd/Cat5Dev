@@ -2,7 +2,7 @@
 
 [← Back to README](../../README.md)
 
-Cat5Dev includes a language server for VBA (`vba-ls`). The following features are available while you edit `.bas_utf` / `.cls_utf` / `.frm_utf` files. No configuration is needed.
+Cat5Dev includes a language server for VBA (`vba-ls`). The following features are available while you edit `.bas` / `.cls` / `.frm` files. No configuration is needed.
 
 | Feature | How to use |
 |---------|------------|

@@ -333,13 +333,13 @@ func TestFixIndentation(t *testing.T) {
 }
 
 func TestFormatIntegration(t *testing.T) {
-	input, err := os.ReadFile("testdata/input.bas_utf")
+	input, err := os.ReadFile("testdata/input.bas")
 	if err != nil {
-		t.Skip("testdata/input.bas_utf が見つかりません")
+		t.Skip("testdata/input.bas が見つかりません")
 	}
-	expected, err := os.ReadFile("testdata/expected.bas_utf")
+	expected, err := os.ReadFile("testdata/expected.bas")
 	if err != nil {
-		t.Skip("testdata/expected.bas_utf が見つかりません")
+		t.Skip("testdata/expected.bas が見つかりません")
 	}
 
 	opts := DefaultOptions()

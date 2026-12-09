@@ -131,51 +131,51 @@ func TestWorkspaceServerIndexAndBuffers(t *testing.T) {
 		t.Error("definitionProvider が true でない")
 	}
 	s.waitReady()
-	s.open("Other.bas_utf", module1User)
-	s.waitParsedURI(s.uri("Other.bas_utf"))
-	if !s.complete("Other.bas_utf", 2, len("    o."))["Name"] {
+	s.open("Other.bas", module1User)
+	s.waitParsedURI(s.uri("Other.bas"))
+	if !s.complete("Other.bas", 2, len("    o."))["Name"] {
 		t.Fatal("索引したクラスのメンバーが補完されない")
 	}
 
 	// 未保存の編集が他モジュールの補完に反映される
-	clsA := wsFixture["clsA.cls_utf"]
-	s.open("clsA.cls_utf", clsA)
-	s.notify("textDocument/didChange", changeParams(s.uri("clsA.cls_utf"), clsA+"\nPublic Sub NewOne()\nEnd Sub\n"))
-	eventually(t, "NewOne が補完される", func() bool { return s.complete("Other.bas_utf", 2, len("    o."))["NewOne"] })
+	clsA := wsFixture["clsA.cls"]
+	s.open("clsA.cls", clsA)
+	s.notify("textDocument/didChange", changeParams(s.uri("clsA.cls"), clsA+"\nPublic Sub NewOne()\nEnd Sub\n"))
+	eventually(t, "NewOne が補完される", func() bool { return s.complete("Other.bas", 2, len("    o."))["NewOne"] })
 
 	// 開いたままディスクが変わってもバッファが勝つ
-	if err := os.WriteFile(filepath.Join(s.dir, "clsA.cls_utf"), []byte(clsA+"\nPublic Sub DiskOnly()\nEnd Sub\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(s.dir, "clsA.cls"), []byte(clsA+"\nPublic Sub DiskOnly()\nEnd Sub\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s.notify("workspace/didChangeWatchedFiles", DidChangeWatchedFilesParams{Changes: []FileEvent{{URI: s.uri("clsA.cls_utf"), Type: FileChangeChanged}}})
+	s.notify("workspace/didChangeWatchedFiles", DidChangeWatchedFilesParams{Changes: []FileEvent{{URI: s.uri("clsA.cls"), Type: FileChangeChanged}}})
 	time.Sleep(4 * watchDebounce)
-	if l := s.complete("Other.bas_utf", 2, len("    o.")); l["DiskOnly"] || !l["NewOne"] {
+	if l := s.complete("Other.bas", 2, len("    o.")); l["DiskOnly"] || !l["NewOne"] {
 		t.Errorf("開いているファイルはバッファ優先のはず: %v", l)
 	}
 
 	// 閉じるとディスクの内容に戻る
-	s.notify("textDocument/didClose", DidCloseTextDocumentParams{TextDocument: TextDocumentIdentifier{URI: s.uri("clsA.cls_utf")}})
+	s.notify("textDocument/didClose", DidCloseTextDocumentParams{TextDocument: TextDocumentIdentifier{URI: s.uri("clsA.cls")}})
 	eventually(t, "ディスクの内容に戻る", func() bool {
-		l := s.complete("Other.bas_utf", 2, len("    o."))
+		l := s.complete("Other.bas", 2, len("    o."))
 		return l["DiskOnly"] && !l["NewOne"]
 	})
 
 	// definition: 他ファイルの宣言
 	var locs []Location
 	src := "Sub T()\n    Dim o As clsA\n    o.Clone\nEnd Sub\n"
-	s.notify("textDocument/didChange", changeParams(s.uri("Other.bas_utf"), src))
+	s.notify("textDocument/didChange", changeParams(s.uri("Other.bas"), src))
 	var dp DefinitionParams
-	dp.TextDocument.URI = s.uri("Other.bas_utf")
+	dp.TextDocument.URI = s.uri("Other.bas")
 	dp.Position = Position{Line: 2, Character: uint32(len("    o.Cl"))}
 	if err := s.client.Call(context.Background(), "textDocument/definition", dp, &locs); err != nil {
 		t.Fatal(err)
 	}
-	if len(locs) != 1 || locs[0].URI != s.uri("clsA.cls_utf") {
+	if len(locs) != 1 || locs[0].URI != s.uri("clsA.cls") {
 		t.Errorf("definition = %+v", locs)
 	}
 
 	// git: のバッファは索引に登録しない
-	gitURI := "git:/" + filepath.ToSlash(filepath.Join(s.dir, "Module1.bas_utf")) + "?ref"
+	gitURI := "git:/" + filepath.ToSlash(filepath.Join(s.dir, "Module1.bas")) + "?ref"
 	s.notify("textDocument/didOpen", DidOpenTextDocumentParams{TextDocument: TextDocumentItem{URI: gitURI, Text: "Public Sub GitOnly()\nEnd Sub\n"}})
 	s.waitParsedURI(gitURI)
 	time.Sleep(50 * time.Millisecond)
@@ -189,32 +189,32 @@ func TestWorkspaceServerWatchedFiles(t *testing.T) {
 	s.initialize()
 	s.waitReady()
 	// 構文エラーで後続の宣言が落ちないよう、補完位置の後ろにも名前を書いておく
-	s.open("Other.bas_utf", "Sub T()\n    Dim o As clsA\n    o.X\n    Dim b As clsB\n    b.X\n    Dim c As clsC\n    c.X\nEnd Sub\n")
-	s.waitParsedURI(s.uri("Other.bas_utf"))
+	s.open("Other.bas", "Sub T()\n    Dim o As clsA\n    o.X\n    Dim b As clsB\n    b.X\n    Dim c As clsC\n    c.X\nEnd Sub\n")
+	s.waitParsedURI(s.uri("Other.bas"))
 
 	// 作成
-	if err := os.WriteFile(filepath.Join(s.dir, "clsB.cls_utf"), []byte("Public Sub BMethod()\nEnd Sub\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(s.dir, "clsB.cls"), []byte("Public Sub BMethod()\nEnd Sub\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s.notify("workspace/didChangeWatchedFiles", DidChangeWatchedFilesParams{Changes: []FileEvent{{URI: s.uri("clsB.cls_utf"), Type: FileChangeCreated}}})
-	eventually(t, "作成したクラスが補完される", func() bool { return s.complete("Other.bas_utf", 4, len("    b."))["BMethod"] })
+	s.notify("workspace/didChangeWatchedFiles", DidChangeWatchedFilesParams{Changes: []FileEvent{{URI: s.uri("clsB.cls"), Type: FileChangeCreated}}})
+	eventually(t, "作成したクラスが補完される", func() bool { return s.complete("Other.bas", 4, len("    b."))["BMethod"] })
 
 	// 削除
-	if err := os.Remove(filepath.Join(s.dir, "clsA.cls_utf")); err != nil {
+	if err := os.Remove(filepath.Join(s.dir, "clsA.cls")); err != nil {
 		t.Fatal(err)
 	}
-	s.notify("workspace/didChangeWatchedFiles", DidChangeWatchedFilesParams{Changes: []FileEvent{{URI: s.uri("clsA.cls_utf"), Type: FileChangeDeleted}}})
-	eventually(t, "削除したクラスが消える", func() bool { return len(s.complete("Other.bas_utf", 2, len("    o."))) == 0 })
+	s.notify("workspace/didChangeWatchedFiles", DidChangeWatchedFilesParams{Changes: []FileEvent{{URI: s.uri("clsA.cls"), Type: FileChangeDeleted}}})
+	eventually(t, "削除したクラスが消える", func() bool { return len(s.complete("Other.bas", 2, len("    o."))) == 0 })
 
 	// リネーム（Deleted + Created）
-	if err := os.Rename(filepath.Join(s.dir, "clsB.cls_utf"), filepath.Join(s.dir, "clsC.cls_utf")); err != nil {
+	if err := os.Rename(filepath.Join(s.dir, "clsB.cls"), filepath.Join(s.dir, "clsC.cls")); err != nil {
 		t.Fatal(err)
 	}
 	s.notify("workspace/didChangeWatchedFiles", DidChangeWatchedFilesParams{Changes: []FileEvent{
-		{URI: s.uri("clsB.cls_utf"), Type: FileChangeDeleted}, {URI: s.uri("clsC.cls_utf"), Type: FileChangeCreated},
+		{URI: s.uri("clsB.cls"), Type: FileChangeDeleted}, {URI: s.uri("clsC.cls"), Type: FileChangeCreated},
 	}})
 	eventually(t, "リネーム後の名前だけが解決する", func() bool {
-		return s.complete("Other.bas_utf", 6, len("    c."))["BMethod"] && len(s.complete("Other.bas_utf", 4, len("    b."))) == 0
+		return s.complete("Other.bas", 6, len("    c."))["BMethod"] && len(s.complete("Other.bas", 4, len("    b."))) == 0
 	})
 }
 
@@ -228,8 +228,8 @@ func TestWorkspaceServerBeforeIndex(t *testing.T) {
 	s := newWSServer(t, wsFixture, blocked)
 	s.initialize()
 	src := "Sub T()\n    Dim o As clsA\n    o.Bogus\n    o.\nEnd Sub\n"
-	uri := s.uri("Other.bas_utf")
-	s.open("Other.bas_utf", src)
+	uri := s.uri("Other.bas")
+	s.open("Other.bas", src)
 	s.waitParsedURI(uri)
 	first := <-s.diags
 	if len(first.Diagnostics) != 0 {

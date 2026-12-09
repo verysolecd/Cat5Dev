@@ -10,7 +10,7 @@ import (
 
 // wsFixture は補完・ホバー・診断・定義ジャンプのテストで使う基本のワークスペース。
 var wsFixture = map[string]string{
-	"clsA.cls_utf": `'/_/_/_/_/_/_/_/_/
+	"clsA.cls": `'/_/_/_/_/_/_/_/_/
 ' テスト用クラス A
 '/_/_/_/_/_/_/_/_/
 Option Explicit
@@ -42,7 +42,7 @@ End Sub
 
 Public Event Changed()
 `,
-	"Module1.bas_utf": `Option Explicit
+	"Module1.bas": `Option Explicit
 Public g As Long
 Public Const C As Long = 1
 Private Const P = 2
@@ -66,7 +66,7 @@ Public Type TInfo
     doc As PartDocument
 End Type
 `,
-	"frmA.frm_utf": `Option Explicit
+	"frmA.frm": `Option Explicit
 Private m_x As Long
 
 Public Sub SetData()
@@ -151,13 +151,13 @@ func TestWorkspaceIndex(t *testing.T) {
 	}
 	ws, _, dir := newTestWorkspace(t, files)
 	// modules の外（root 直下・サブフォルダ）は索引しない
-	if err := os.WriteFile(filepath.Join(filepath.Dir(dir), "Outside.bas_utf"), []byte("Public Sub X()\nEnd Sub\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(filepath.Dir(dir), "Outside.bas"), []byte("Public Sub X()\nEnd Sub\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(dir, "sub"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "sub", "Nested.bas_utf"), []byte("Public Sub Y()\nEnd Sub\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "sub", "Nested.bas"), []byte("Public Sub Y()\nEnd Sub\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	ws2 := NewWorkspace()
@@ -178,7 +178,7 @@ func TestWorkspaceIndex(t *testing.T) {
 	if got := strings.Join(names, ","); got != "clsA:class,frmA:form,Module1:std" {
 		t.Errorf("Modules = %s", got)
 	}
-	if !ws.Contains(filepath.Join(dir, "clsB.cls_utf")) || ws.Contains(filepath.Join(dir, "sub", "x.cls_utf")) || ws.Contains(filepath.Join(dir, "a.txt")) {
+	if !ws.Contains(filepath.Join(dir, "clsB.cls")) || ws.Contains(filepath.Join(dir, "sub", "x.cls")) || ws.Contains(filepath.Join(dir, "a.txt")) {
 		t.Error("Contains の判定が違う")
 	}
 	// modules が無ければフォルダ直下
@@ -203,30 +203,30 @@ func TestWorkspaceIndex(t *testing.T) {
 
 func TestWorkspaceCompletion(t *testing.T) {
 	files := map[string]string{
-		"Part.cls_utf":         "Public Sub Mine()\nEnd Sub\n",
-		"cls部品.cls_utf":        "Public Function 名前() As String\nEnd Function\n",
-		"clsWriteOnly.cls_utf": "Public Property Let W(ByVal v As Long)\nEnd Property\n",
+		"Part.cls":         "Public Sub Mine()\nEnd Sub\n",
+		"cls部品.cls":        "Public Function 名前() As String\nEnd Function\n",
+		"clsWriteOnly.cls": "Public Property Let W(ByVal v As Long)\nEnd Property\n",
 	}
 	for k, v := range wsFixture {
 		files[k] = v
 	}
 	_, types, dir := newTestWorkspace(t, files)
 	runWSCompletionCases(t, types, dir, []wsCompletionCase{
-		{"公開メンバーのみ", "Module1.bas_utf", "Sub T()\n    Dim o As New clsA\n    o.|\nEnd Sub\n",
+		{"公開メンバーのみ", "Module1.bas", "Sub T()\n    Dim o As New clsA\n    o.|\nEnd Sub\n",
 			[]string{"Name", "Doc", "Value", "FriendSub", "Clone"}, []string{"m_n", "PrivSub", "Class_Initialize", "Changed"}},
-		{"CATIA 型に続く", "Module1.bas_utf", "Sub T()\n    Dim o As clsA\n    o.Doc.|\nEnd Sub\n", partDocMembers, nil},
-		{"Set New", "frmA.frm_utf", "Sub T()\n    Set x = New clsA\n    x.|\nEnd Sub\n", []string{"Name"}, []string{"m_n"}},
-		{"チェーン", "Module1.bas_utf", "Sub T()\n    Dim o As clsA\n    o.Clone.Clone.Doc.|\nEnd Sub\n", []string{"Part"}, nil},
-		{"大文字小文字無視", "Module1.bas_utf", "Sub T()\n    Dim o As CLSA\n    o.|\nEnd Sub\n", []string{"Name"}, nil},
-		{"WS のクラスが TLB より優先", "Module1.bas_utf", "Sub T()\n    Dim p As Part\n    p.|\nEnd Sub\n", []string{"Mine"}, []string{"Bodies"}},
-		{"ローカル UDT が WS より優先", "Other.bas_utf", "Private Type clsA\n    z As Long\nEnd Type\nSub T()\n    Dim v As clsA\n    v.|\nEnd Sub\n", []string{"z"}, []string{"Name"}},
-		{"日本語", "Module1.bas_utf", "Sub T()\n    Dim p As New cls部品\n    p.|\nEnd Sub\n", []string{"名前"}, nil},
-		{"Public UDT（他モジュール）", "frmA.frm_utf", "Sub T()\n    Dim v As TInfo\n    v.doc.|\nEnd Sub\n", partDocMembers, nil},
+		{"CATIA 型に続く", "Module1.bas", "Sub T()\n    Dim o As clsA\n    o.Doc.|\nEnd Sub\n", partDocMembers, nil},
+		{"Set New", "frmA.frm", "Sub T()\n    Set x = New clsA\n    x.|\nEnd Sub\n", []string{"Name"}, []string{"m_n"}},
+		{"チェーン", "Module1.bas", "Sub T()\n    Dim o As clsA\n    o.Clone.Clone.Doc.|\nEnd Sub\n", []string{"Part"}, nil},
+		{"大文字小文字無視", "Module1.bas", "Sub T()\n    Dim o As CLSA\n    o.|\nEnd Sub\n", []string{"Name"}, nil},
+		{"WS のクラスが TLB より優先", "Module1.bas", "Sub T()\n    Dim p As Part\n    p.|\nEnd Sub\n", []string{"Mine"}, []string{"Bodies"}},
+		{"ローカル UDT が WS より優先", "Other.bas", "Private Type clsA\n    z As Long\nEnd Type\nSub T()\n    Dim v As clsA\n    v.|\nEnd Sub\n", []string{"z"}, []string{"Name"}},
+		{"日本語", "Module1.bas", "Sub T()\n    Dim p As New cls部品\n    p.|\nEnd Sub\n", []string{"名前"}, nil},
+		{"Public UDT（他モジュール）", "frmA.frm", "Sub T()\n    Dim v As TInfo\n    v.doc.|\nEnd Sub\n", partDocMembers, nil},
 		// 自モジュールの Enum 型の変数と同じ扱い（Enum のメンバーを返す）
-		{"Public Enum（他モジュール）の型", "frmA.frm_utf", "Sub T()\n    Dim k As EKind\n    k.|\nEnd Sub\n", []string{"kA", "kB"}, nil},
-		{"Let だけの Property", "Module1.bas_utf", "Sub T()\n    Dim o As clsWriteOnly\n    o.|\nEnd Sub\n", []string{"W"}, nil},
+		{"Public Enum（他モジュール）の型", "frmA.frm", "Sub T()\n    Dim k As EKind\n    k.|\nEnd Sub\n", []string{"kA", "kB"}, nil},
+		{"Let だけの Property", "Module1.bas", "Sub T()\n    Dim o As clsWriteOnly\n    o.|\nEnd Sub\n", []string{"W"}, nil},
 	})
-	doc, line, char := wsDocAt(t, types, dir, "Module1.bas_utf", "Sub T()\n    Dim o As clsA\n    o.|\nEnd Sub\n")
+	doc, line, char := wsDocAt(t, types, dir, "Module1.bas", "Sub T()\n    Dim o As clsA\n    o.|\nEnd Sub\n")
 	n := 0
 	for _, it := range BuildCompletions(doc, line, char) {
 		if it.Label == "Value" {
@@ -249,34 +249,34 @@ func TestWorkspaceCompletionBeforeIndex(t *testing.T) {
 		t.Errorf("索引前は候補なし: %v", labelsOf(items))
 	}
 	var nilWS *Workspace
-	nilWS.OpenBuffer("file:///c%3A/a.cls_utf")
+	nilWS.OpenBuffer("file:///c%3A/a.cls")
 	nilWS.PutBuffer(nil)
-	nilWS.CloseBuffer("file:///c%3A/a.cls_utf")
+	nilWS.CloseBuffer("file:///c%3A/a.cls")
 	nilWS.FilesChanged(nil)
 }
 
 func TestWorkspaceMeAndModuleAccess(t *testing.T) {
 	_, types, dir := newTestWorkspace(t, wsFixture)
 	runWSCompletionCases(t, types, dir, []wsCompletionCase{
-		{"クラスの Me.", "clsA.cls_utf", "Sub T()\n    Me.|\nEnd Sub\n", []string{"m_n", "PrivSub", "Class_Initialize", "Name"}, []string{"Changed"}},
-		{"フォームの Me.", "frmA.frm_utf", "Sub T()\n    Me.|\nEnd Sub\n", []string{"m_x", "SetData", "Hide", "Show", "Caption"}, nil},
-		{"With Me", "clsA.cls_utf", "Sub T()\n    With Me\n        .|\n    End With\nEnd Sub\n", []string{"m_n"}, nil},
-		{"標準モジュールの Me. は候補なし", "Module1.bas_utf", "Sub T()\n    Me.|\nEnd Sub\n", nil, nil},
-		{"他モジュールから Module1.", "clsA.cls_utf", "Sub T()\n    Module1.|\nEnd Sub\n", []string{"Pub", "NewA", "g", "C"}, []string{"Priv", "P"}},
-		{"自モジュールの Module1.", "Module1.bas_utf", "Sub T()\n    Module1.|\nEnd Sub\n", []string{"Priv", "Pub"}, nil},
-		{"Module1.NewA().", "frmA.frm_utf", "Sub T()\n    Module1.NewA().|\nEnd Sub\n", []string{"Name", "Doc"}, []string{"m_n"}},
-		{"非修飾の NewA().", "frmA.frm_utf", "Sub T()\n    NewA().|\nEnd Sub\n", []string{"Name", "Doc"}, []string{"m_n"}},
-		{"非修飾の NewA.", "frmA.frm_utf", "Sub T()\n    NewA.|\nEnd Sub\n", []string{"Name"}, nil},
-		{"フォームの既定インスタンス", "clsA.cls_utf", "Sub T()\n    frmA.|\nEnd Sub\n", []string{"SetData", "Hide"}, []string{"m_x"}},
-		{"他モジュールの Enum", "clsA.cls_utf", "Sub T()\n    x = EKind.|\nEnd Sub\n", []string{"kA", "kB"}, nil},
-		{"クラスに既定インスタンスは無い", "Module1.bas_utf", "Sub T()\n    clsA.|\nEnd Sub\n", nil, nil},
-		{"ローカル変数がモジュール名より優先", "clsA.cls_utf", "Sub T()\n    Dim Module1 As clsA\n    Module1.|\nEnd Sub\n", []string{"Name"}, []string{"Pub"}},
+		{"クラスの Me.", "clsA.cls", "Sub T()\n    Me.|\nEnd Sub\n", []string{"m_n", "PrivSub", "Class_Initialize", "Name"}, []string{"Changed"}},
+		{"フォームの Me.", "frmA.frm", "Sub T()\n    Me.|\nEnd Sub\n", []string{"m_x", "SetData", "Hide", "Show", "Caption"}, nil},
+		{"With Me", "clsA.cls", "Sub T()\n    With Me\n        .|\n    End With\nEnd Sub\n", []string{"m_n"}, nil},
+		{"標準モジュールの Me. は候補なし", "Module1.bas", "Sub T()\n    Me.|\nEnd Sub\n", nil, nil},
+		{"他モジュールから Module1.", "clsA.cls", "Sub T()\n    Module1.|\nEnd Sub\n", []string{"Pub", "NewA", "g", "C"}, []string{"Priv", "P"}},
+		{"自モジュールの Module1.", "Module1.bas", "Sub T()\n    Module1.|\nEnd Sub\n", []string{"Priv", "Pub"}, nil},
+		{"Module1.NewA().", "frmA.frm", "Sub T()\n    Module1.NewA().|\nEnd Sub\n", []string{"Name", "Doc"}, []string{"m_n"}},
+		{"非修飾の NewA().", "frmA.frm", "Sub T()\n    NewA().|\nEnd Sub\n", []string{"Name", "Doc"}, []string{"m_n"}},
+		{"非修飾の NewA.", "frmA.frm", "Sub T()\n    NewA.|\nEnd Sub\n", []string{"Name"}, nil},
+		{"フォームの既定インスタンス", "clsA.cls", "Sub T()\n    frmA.|\nEnd Sub\n", []string{"SetData", "Hide"}, []string{"m_x"}},
+		{"他モジュールの Enum", "clsA.cls", "Sub T()\n    x = EKind.|\nEnd Sub\n", []string{"kA", "kB"}, nil},
+		{"クラスに既定インスタンスは無い", "Module1.bas", "Sub T()\n    clsA.|\nEnd Sub\n", nil, nil},
+		{"ローカル変数がモジュール名より優先", "clsA.cls", "Sub T()\n    Dim Module1 As clsA\n    Module1.|\nEnd Sub\n", []string{"Name"}, []string{"Pub"}},
 	})
 }
 
 func TestWorkspaceDiagnostics(t *testing.T) {
 	// 末尾の補修（repair.go）で直らない構文エラー（ブロックの未終端）
-	files := map[string]string{"clsBad.cls_utf": "Public Sub A()\n    Do\nEnd Sub\nPublic Sub B()\nEnd Sub\n"}
+	files := map[string]string{"clsBad.cls": "Public Sub A()\n    Do\nEnd Sub\nPublic Sub B()\nEnd Sub\n"}
 	for k, v := range wsFixture {
 		files[k] = v
 	}
@@ -285,14 +285,14 @@ func TestWorkspaceDiagnostics(t *testing.T) {
 		name, file, src string
 		want            []string // メッセージ
 	}{
-		{"クラスの存在しないメンバー", "Module1.bas_utf", "Sub T()\n    Dim o As clsA\n    o.Bogus\nEnd Sub\n", []string{"'clsA' に 'Bogus' は存在しません"}},
-		{"他モジュールから Private", "Module1.bas_utf", "Sub T()\n    Dim o As clsA\n    o.PrivSub\nEnd Sub\n", []string{"'clsA' に 'PrivSub' は存在しません"}},
-		{"標準モジュール（#module を出さない）", "clsA.cls_utf", "Sub T()\n    Module1.Bogus\nEnd Sub\n", []string{"'Module1' に 'Bogus' は存在しません"}},
-		{"標準モジュールの Private（他から）", "clsA.cls_utf", "Sub T()\n    Module1.Priv\nEnd Sub\n", []string{"'Module1' に 'Priv' は存在しません"}},
-		{"正しいアクセスは 0 件", "frmA.frm_utf", "Sub T()\n    Dim o As New clsA\n    o.Name = Module1.NewA().Name\n    Module1.Pub\n    o.Value = Module1.C\n    o.FriendSub\nEnd Sub\n", nil},
-		{"フォームの Me.コントロールは 0 件", "frmA.frm_utf", "Sub T()\n    Me.lstX.Clear\n    Me.Hide\n    frmA.lstY.AddItem 1\nEnd Sub\n", nil},
-		{"クラスの Me.Bogus は 1 件", "clsA.cls_utf", "Sub T()\n    Me.Bogus\n    Me.PrivSub\nEnd Sub\n", []string{"'clsA' に 'Bogus' は存在しません"}},
-		{"構文エラーのあるクラスは 0 件", "Module1.bas_utf", "Sub T()\n    Dim b As clsBad\n    b.Bogus\nEnd Sub\n", nil},
+		{"クラスの存在しないメンバー", "Module1.bas", "Sub T()\n    Dim o As clsA\n    o.Bogus\nEnd Sub\n", []string{"'clsA' に 'Bogus' は存在しません"}},
+		{"他モジュールから Private", "Module1.bas", "Sub T()\n    Dim o As clsA\n    o.PrivSub\nEnd Sub\n", []string{"'clsA' に 'PrivSub' は存在しません"}},
+		{"標準モジュール（#module を出さない）", "clsA.cls", "Sub T()\n    Module1.Bogus\nEnd Sub\n", []string{"'Module1' に 'Bogus' は存在しません"}},
+		{"標準モジュールの Private（他から）", "clsA.cls", "Sub T()\n    Module1.Priv\nEnd Sub\n", []string{"'Module1' に 'Priv' は存在しません"}},
+		{"正しいアクセスは 0 件", "frmA.frm", "Sub T()\n    Dim o As New clsA\n    o.Name = Module1.NewA().Name\n    Module1.Pub\n    o.Value = Module1.C\n    o.FriendSub\nEnd Sub\n", nil},
+		{"フォームの Me.コントロールは 0 件", "frmA.frm", "Sub T()\n    Me.lstX.Clear\n    Me.Hide\n    frmA.lstY.AddItem 1\nEnd Sub\n", nil},
+		{"クラスの Me.Bogus は 1 件", "clsA.cls", "Sub T()\n    Me.Bogus\n    Me.PrivSub\nEnd Sub\n", []string{"'clsA' に 'Bogus' は存在しません"}},
+		{"構文エラーのあるクラスは 0 件", "Module1.bas", "Sub T()\n    Dim b As clsBad\n    b.Bogus\nEnd Sub\n", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			doc, _, _ := wsDocAt(t, types, dir, tc.file, withFixture(tc.file, tc.src)+"|")
@@ -314,7 +314,7 @@ func TestWorkspaceDiagnostics(t *testing.T) {
 func TestWorkspaceSemanticType(t *testing.T) {
 	_, types, dir := newTestWorkspace(t, wsFixture)
 	src := "Dim o As clsA\n"
-	doc, _, _ := wsDocAt(t, types, dir, "Module1.bas_utf", src+"|")
+	doc, _, _ := wsDocAt(t, types, dir, "Module1.bas", src+"|")
 	toks := decodeSemanticTokens(t, BuildSemanticTokens(doc))
 	found := false
 	for _, tk := range toks {
@@ -340,7 +340,7 @@ func withFixture(file, src string) string {
 // 誤った診断は出ない方向の緩さなので許容する。
 func TestWorkspaceSelfClassPrivateIsLoose(t *testing.T) {
 	_, types, dir := newTestWorkspace(t, wsFixture)
-	doc, line, char := wsDocAt(t, types, dir, "clsA.cls_utf", withFixture("clsA.cls_utf", "Sub T()\n    Dim o As clsA\n    o.|\nEnd Sub\n"))
+	doc, line, char := wsDocAt(t, types, dir, "clsA.cls", withFixture("clsA.cls", "Sub T()\n    Dim o As clsA\n    o.|\nEnd Sub\n"))
 	if !labelsOf(BuildCompletions(doc, line, char))["m_n"] {
 		t.Error("クラス内では自クラス型の Private も見える（現仕様）")
 	}
@@ -351,18 +351,18 @@ func TestWorkspaceHover(t *testing.T) {
 	for _, tc := range []struct {
 		name, file, src, want string
 	}{
-		{"Property Get とドキュメント", "Module1.bas_utf", "Sub T()\n    Dim o As clsA\n    o.Do|c\nEnd Sub\n",
+		{"Property Get とドキュメント", "Module1.bas", "Sub T()\n    Dim o As clsA\n    o.Do|c\nEnd Sub\n",
 			"```vba\nPublic Property Get Doc() As PartDocument\n```\n\n部品を返す"},
-		{"Property Get / Let", "Module1.bas_utf", "Sub T()\n    Dim o As clsA\n    o.Val|ue = 1\nEnd Sub\n",
+		{"Property Get / Let", "Module1.bas", "Sub T()\n    Dim o As clsA\n    o.Val|ue = 1\nEnd Sub\n",
 			"```vba\nPublic Property Get Value() As Long\nPublic Property Let Value(ByVal v As Long)\n```"},
-		{"Module1.Pub", "clsA.cls_utf", "Sub T()\n    Module1.Pu|b\nEnd Sub\n", "```vba\nPublic Sub Pub()\n```"},
-		{"非修飾の NewA", "frmA.frm_utf", "Sub T()\n    Set o = New|A()\nEnd Sub\n", "```vba\nPublic Function NewA() As clsA\n```\n\nA を作る"},
-		{"変数", "frmA.frm_utf", "Sub T()\n    x = Module1.|g\nEnd Sub\n", "```vba\nPublic g As Long\n```"},
-		{"As clsA", "Module1.bas_utf", "Sub T()\n    Dim o As cls|A\nEnd Sub\n", "```vba\nClass clsA\n```\n\nテスト用クラス A"},
-		{"モジュール名", "clsA.cls_utf", "Sub T()\n    Mod|ule1.Pub\nEnd Sub\n", "```vba\nModule Module1\n```"},
-		{"フォーム", "clsA.cls_utf", "Sub T()\n    frm|A.Show\nEnd Sub\n", "```vba\nUserForm frmA\n```"},
-		{"他モジュールの Public Enum", "clsA.cls_utf", "Sub T()\n    Dim k As EKi|nd\nEnd Sub\n", "```vba\nPublic Enum EKind\n```"},
-		{"TLB の型名（旧 DB は所属・継承なし）", "clsA.cls_utf", "Sub T()\n    Dim d As PartDocu|ment\nEnd Sub\n", "```vba\nInterface CATIA.PartDocument\n```"},
+		{"Module1.Pub", "clsA.cls", "Sub T()\n    Module1.Pu|b\nEnd Sub\n", "```vba\nPublic Sub Pub()\n```"},
+		{"非修飾の NewA", "frmA.frm", "Sub T()\n    Set o = New|A()\nEnd Sub\n", "```vba\nPublic Function NewA() As clsA\n```\n\nA を作る"},
+		{"変数", "frmA.frm", "Sub T()\n    x = Module1.|g\nEnd Sub\n", "```vba\nPublic g As Long\n```"},
+		{"As clsA", "Module1.bas", "Sub T()\n    Dim o As cls|A\nEnd Sub\n", "```vba\nClass clsA\n```\n\nテスト用クラス A"},
+		{"モジュール名", "clsA.cls", "Sub T()\n    Mod|ule1.Pub\nEnd Sub\n", "```vba\nModule Module1\n```"},
+		{"フォーム", "clsA.cls", "Sub T()\n    frm|A.Show\nEnd Sub\n", "```vba\nUserForm frmA\n```"},
+		{"他モジュールの Public Enum", "clsA.cls", "Sub T()\n    Dim k As EKi|nd\nEnd Sub\n", "```vba\nPublic Enum EKind\n```"},
+		{"TLB の型名（旧 DB は所属・継承なし）", "clsA.cls", "Sub T()\n    Dim d As PartDocu|ment\nEnd Sub\n", "```vba\nInterface CATIA.PartDocument\n```"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src, line, char := caretPos(t, withFixture(tc.file, tc.src))

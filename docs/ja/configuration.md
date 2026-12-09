@@ -60,6 +60,7 @@ cat5dev.toml
 [project]
 target_project = ""          # 対象の CATIA VBA プロジェクト名（⚙️ ボタンで設定）
 language = "ja"              # 表示言語 ja / en / zh
+modules_dir = "modules"      # モジュールのローカルフォルダ名（ワークスペース相対。.. は禁止。詳細は下記）
 
 [lint]
 enabled = false              # true で Lint を有効にする
@@ -102,9 +103,40 @@ breadcrumbs_sort = "name"    # パンくずリストの並び順 position / name
 |------|--------|------|
 | `target_project` | `""` | 同期する CATIA の VBA プロジェクト名。⚙️ ボタンで選ぶと書き込まれます |
 | `language` | `"ja"` | 表示言語（`ja` / `en` / `zh`）。🌐 ボタンで切り替えると書き込まれます |
+| `modules_dir` | `"modules"` | **Pull / Push に使うローカルフォルダ名**。詳細は下記 [モジュールフォルダ modules_dir](#モジュールフォルダ-modules_dir) |
 
 > [!NOTE]
 > 以前の版の `encoding`（CATIA とやり取りするときの文字コード）は使われなくなりました。Pull / Push は本文を Unicode のまま運びます。古い `cat5dev.toml` に残っていても無視されます（[文字コード](sync.md#文字コードエンコーディング) を参照）。
+
+### モジュールフォルダ `modules_dir`
+
+Cat5Dev は既定で Pull した `.bas / .cls / .frm` ファイルをワークスペースルート下の `modules/` に置き、Push でも同フォルダを走査します。`modules_dir` を設定すると別名に変えられます。
+
+```toml
+[project]
+modules_dir = "modules"       # 既定
+modules_dir = "vba"           # "vba/" に変更
+modules_dir = "macros"        # "macros/" に変更
+modules_dir = "src/vba"       # サブフォルダ対応
+```
+
+- **形式**: ワークスペースルートからの**相対パス**（`/` 区切り）。絶対パスも可。
+- **禁止**: パスに `..` を含む値（`modules_dir = "../../C:\"` のようなフォルダ外への脱出を防ぐ）。不正な値は既定の `"modules"` にフォールバックします。
+- **ファイル拡張子は固定**: Pull したものは元の `.bas / .cls / .frm` のまま（CATIA VBA エディタのエクスポート形式に同じ）。`_utf` などの追加サフィックスは付きません。
+- **再起動不要**: `cat5dev.toml` を保存すると次の Pull / Push から即反映。VSCode サイドバーのモジュールツリーも自動で新フォルダ名に刷新されます。
+- **手書きでも OK**: 「初期化」コマンドは必須ではありません。ワークスペースルートに `cat5dev.toml` を手動で作り、**最小限ならこの 2 行だけで有効です**:
+
+  ```toml
+  [project]
+  modules_dir = "vba"
+  ```
+
+  他のキー（`target_project`、`language`、`[lint]` 等）は未記入でも既定値で動きます。`target_project` は初回 Pull 前に必要（⚙️ ボタンで CATIA から自動取得も可）ですが、フォルダ名だけ変えるなら影響ありません。
+
+- **設定方式（優先度順）**:
+  1. `cat5dev.toml` の `modules_dir` キー（推奨。プロジェクトごとに固定。Git に含めて OK）
+  2. 今後対応予定：VSCode settings（`cat5dev.modulesDir`）
+  3. 既定値 `"modules"`
 
 ### [lint] / [lint.rules]
 [Lint とフォーマッタ](lint-format.md#vba-lint) を参照してください。
@@ -175,13 +207,13 @@ breadcrumbs_sort = "name"    # パンくずリストの並び順 position / name
 ├── .gitignore                 Initialize Project で作成
 ├── .vscode/settings.json      breadcrumbs_sort や、cat5dev.toml が無いときの表示言語を保存
 ├── modules/
-│   ├── Module1.bas_utf        標準モジュール
-│   ├── Class1.cls_utf         クラスモジュール
-│   └── UserForm1.frm_utf      ユーザーフォーム（コードのみ）
+│   ├── Module1.bas        標準モジュール
+│   ├── Class1.cls         クラスモジュール
+│   └── UserForm1.frm      ユーザーフォーム（コードのみ）
 └── .cat5dev-pull-XXXXXX/      Pull 中だけ作られる一時フォルダ（失敗して復元できなかった場合のみ残る）
 ```
 
-- `_utf` の付いた拡張子は、CATIA が Shift-JIS などで書き出すファイルと区別するためのものです。中身は UTF-8 です。
+- `` の付いた拡張子は、CATIA が Shift-JIS などで書き出すファイルと区別するためのものです。中身は UTF-8 です。
 - `.cat5dev-pull-XXXXXX/` が残っている場合は、中の `backup/` からファイルを復元するまで削除しないでください（[同期](sync.md#失敗したときの安全策) を参照）。
 
 ### ワークスペースの外

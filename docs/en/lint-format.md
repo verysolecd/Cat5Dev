@@ -171,7 +171,7 @@ format_on_pull = false             # format files imported by Pull
 The formatter binary `vbafmt.exe` (in the `bin/` folder of the extension) can also be used as a standalone command. It takes one file (or standard input) and writes the formatted result to standard output. It does not read `cat5dev.toml`; specify options as arguments (run `vbafmt.exe -h` for the list).
 
 ```bat
-vbafmt.exe modules\Module1.bas_utf > Module1_formatted.bas_utf
-vbafmt.exe --normalize-comma-spacing modules\Module1.bas_utf
-vbafmt.exe --check modules\Module1.bas_utf   :: exit code 1 if formatting is needed (for CI)
+vbafmt.exe modules\Module1.bas > Module1_formatted.bas
+vbafmt.exe --normalize-comma-spacing modules\Module1.bas
+vbafmt.exe --check modules\Module1.bas   :: exit code 1 if formatting is needed (for CI)
 ```

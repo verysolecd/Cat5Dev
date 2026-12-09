@@ -3,13 +3,14 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { t } from './i18n';
 import { safeFileName } from './catiaTypes';
+import { resolveModulesDir } from './lintConfig';
 
-const moduleExtension = /\.(bas|cls|frm)_utf$/i;
+const moduleExtension = /\.(bas|cls|frm)$/i;
 const vbaIdentifier = /^\p{L}[\p{L}\p{N}_]*$/u;
 
 function modulesDirectory(): string | undefined {
     const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-    return root ? path.join(path.resolve(root), 'modules') : undefined;
+    return root ? resolveModulesDir(path.resolve(root)) : undefined;
 }
 
 function samePath(a: string, b: string): boolean {
@@ -132,7 +133,7 @@ async function renameFile(arg: unknown): Promise<void> {
         vscode.window.showErrorMessage(invalid);
         return;
     }
-    if (/\.frm_utf$/i.test(ext)) {
+    if (/\.frm$/i.test(ext)) {
         const proceed = t('dialog.continue');
         if (await vscode.window.showWarningMessage(t('file.formRenameWarning'), { modal: true }, proceed) !== proceed) { return; }
     }

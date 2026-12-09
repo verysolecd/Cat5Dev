@@ -35,9 +35,9 @@ The ☁️↓ button at the top of the panel (`CATIA: Pull VBA Modules`) imports
 ### What is pulled
 | Type | Saved as |
 |------|----------|
-| Standard module | `modules/<name>.bas_utf` |
-| Class module | `modules/<name>.cls_utf` |
-| UserForm | `modules/<name>.frm_utf` (code only) |
+| Standard module | `modules/<name>.bas` |
+| Class module | `modules/<name>.cls` |
+| UserForm | `modules/<name>.frm` (code only) |
 
 - Other types, such as document modules, are not pulled.
 - Only the code of UserForms is pulled. The form design (control layout) and `.frx` files are not handled.
@@ -72,7 +72,7 @@ If you write `enabled = true` and `format_on_pull = true` in the `[formatter]` s
 The ☁️↑ button at the top of the panel (`CATIA: Push VBA Modules`) writes the modules in the `modules/` folder to CATIA.
 
 ### What is pushed
-- `.bas_utf` / `.cls_utf` / `.frm_utf` files directly under `modules/` (subfolders are ignored)
+- `.bas` / `.cls` / `.frm` files directly under `modules/` (subfolders are ignored)
 - Each module is compared with the **current content** in CATIA, and only changed or added modules are sent. Differences in line endings, trailing whitespace, and BOM are not treated as changes.
 - If nothing changed, the message "All modules (N) are unchanged since the last push. Skipped." appears and Push ends.
 - What is sent is the **content saved on disk**.
@@ -110,9 +110,9 @@ Click the Cat5Dev icon in the Activity Bar to show the contents of the `modules/
 - Below it, only the types that have files are shown, in this order:
   | Label | Type | Extension |
   |-------|------|-----------|
-  | Forms | UserForm | `.frm_utf` |
-  | Modules | Standard module | `.bas_utf` |
-  | Class Modules | Class module | `.cls_utf` |
+  | Forms | UserForm | `.frm` |
+  | Modules | Standard module | `.bas` |
+  | Class Modules | Class module | `.cls` |
 - Click a module to open it in the editor.
 - The tree refreshes automatically when files in `modules/` or `cat5dev.toml` change. To refresh manually, click the 🔄 button.
 

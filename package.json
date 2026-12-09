@@ -100,9 +100,9 @@
             {
                 "id": "vb",
                 "extensions": [
-                    ".bas_utf",
-                    ".cls_utf",
-                    ".frm_utf"
+                    ".bas",
+                    ".cls",
+                    ".frm"
                 ]
             }
         ],

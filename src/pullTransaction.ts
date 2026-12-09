@@ -2,8 +2,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createHash } from 'crypto';
 import { safeFileName } from './catiaTypes';
+import { resolveModulesDir } from './lintConfig';
 
-const managed = /\.(bas_utf|cls_utf|frm_utf)$/i;
+const managed = /\.(bas|cls|frm)$/i;
+
 export interface ModuleSnapshot {
     rootPath: string; modulesExisted: boolean;
     files: ReadonlyMap<string, { content: Buffer; hash: string }>;
@@ -29,7 +31,7 @@ function fileName(name: string): void {
 }
 export function captureModules(rootPath: string): ModuleSnapshot {
     const root = path.resolve(rootPath);
-    const directory = path.join(root, 'modules');
+    const directory = resolveModulesDir(root);
     const files = new Map<string, { content: Buffer; hash: string }>();
     let stat: fs.Stats;
     try { stat = fs.lstatSync(directory); }
@@ -82,7 +84,7 @@ export function listPullDeletions(snapshot: ModuleSnapshot, incoming: ReadonlyMa
 export function applyPull(rootPath: string, snapshot: ModuleSnapshot, incoming: ReadonlyMap<string, string>, deleteMissing: boolean,
     options: PullOptions = {}): { writtenCount: number; deletedCount: number } {
     const root = path.resolve(rootPath);
-    const directory = path.join(root, 'modules');
+    const directory = resolveModulesDir(root);
     const originals = new Map([...snapshot.files.keys()].map(name => [name.toLowerCase(), name]));
     const received = incomingIndex(incoming);
     const prepared = [...received].map(([key, item]) => ({ ...item, name: originals.get(key) ?? item.name }));
@@ -159,7 +161,7 @@ export function applyPull(rootPath: string, snapshot: ModuleSnapshot, incoming: 
             } catch { unrestored.push(name); }
         }
         if (createdDirectory) {
-            try { fs.rmdirSync(directory); } catch (e) { if (code(e) !== 'ENOENT') { unrestored.push('modules/'); } }
+            try { fs.rmdirSync(directory); } catch (e) { if (code(e) !== 'ENOENT') { unrestored.push(path.basename(directory) + '/'); } }
         }
         if (unrestored.length) {
             try { fs.writeFileSync(path.join(transaction, 'recovery.json'), JSON.stringify({ rootPath: root, backup, touched, unrestored, error: String(error) }, null, 2)); } catch { }

@@ -60,6 +60,7 @@ Changes to `cat5dev.toml` take effect as soon as you save the file.
 [project]
 target_project = ""          # Target CATIA VBA project name (set with the ⚙️ button)
 language = "ja"              # Display language: ja / en / zh
+modules_dir = "modules"      # Local module folder name (relative to workspace root; no ".." allowed; see below)
 
 [lint]
 enabled = false              # true to enable Lint
@@ -102,9 +103,40 @@ breadcrumbs_sort = "name"    # Breadcrumbs sort order: position / name / type
 |-----|---------|-------------|
 | `target_project` | `""` | Name of the CATIA VBA project to sync. Written when you select it with the ⚙️ button |
 | `language` | `"ja"` | Display language (`ja` / `en` / `zh`). Written when you switch with the 🌐 button |
+| `modules_dir` | `"modules"` | **Local folder used for Pull / Push**. See [Module folder `modules_dir`](#module-folder-modules_dir) below |
 
 > [!NOTE]
 > `encoding` of earlier versions (the encoding used when exchanging code with CATIA) is no longer used. Pull / Push carry the text as Unicode. If an old `cat5dev.toml` still has it, it is ignored (see [Character encoding](sync.md#character-encoding)).
+
+### Module folder `modules_dir`
+
+By default Cat5Dev puts Pulled `.bas / .cls / .frm` files under `modules/` at the workspace root, and Push scans the same folder. Set `modules_dir` to use a different folder name.
+
+```toml
+[project]
+modules_dir = "modules"       # default
+modules_dir = "vba"           # → vba/
+modules_dir = "macros"        # → macros/
+modules_dir = "src/vba"       # sub-folders are supported
+```
+
+- **Format**: a **relative path** from the workspace root (use `/` as separator). Absolute paths are also accepted.
+- **Forbidden**: values containing `..` (prevents walking out of the workspace, e.g. `modules_dir = "../../C:\"`). Invalid values fall back to the default `"modules"`.
+- **File extensions are fixed**: Pulled files keep their original `.bas / .cls / .frm` extensions (same as CATIA VBA editor File → Export). No extra suffix like `_utf` is added.
+- **No restart needed**: save `cat5dev.toml` and the next Pull / Push picks up the new folder immediately. The module tree in the VSCode side bar refreshes automatically.
+- **You can write it by hand**: the initialization command is optional. Create `cat5dev.toml` manually at the workspace root — **this is the minimal valid config**:
+
+  ```toml
+  [project]
+  modules_dir = "vba"
+  ```
+
+  All other keys (`target_project`, `language`, `[lint]`, …) fall back to defaults when omitted. `target_project` is required before the first Pull (pick it automatically from CATIA with the ⚙️ button), but changing only the folder name does not affect that.
+
+- **Ways to configure (by priority, highest first)**:
+  1. `modules_dir` in `cat5dev.toml` (recommended, project-level; safe to commit to Git)
+  2. Planned for a future version: VSCode settings (`cat5dev.modulesDir`)
+  3. Default `"modules"`
 
 ### [lint] / [lint.rules]
 See [Lint and Formatter](lint-format.md#vba-lint).
@@ -175,13 +207,13 @@ Restart VSCode after changing environment variables.
 ├── .gitignore                 Created by Initialize Project
 ├── .vscode/settings.json      Stores breadcrumbs_sort, and the display language when there is no cat5dev.toml
 ├── modules/
-│   ├── Module1.bas_utf        Standard module
-│   ├── Class1.cls_utf         Class module
-│   └── UserForm1.frm_utf      UserForm (code only)
+│   ├── Module1.bas        Standard module
+│   ├── Class1.cls         Class module
+│   └── UserForm1.frm      UserForm (code only)
 └── .cat5dev-pull-XXXXXX/      Temporary folder created only during Pull (remains only if Pull failed and could not restore)
 ```
 
-- The `_utf` suffix in the extensions distinguishes these files from files that CATIA exports in Shift-JIS and similar encodings. The content is UTF-8.
+- The `` suffix in the extensions distinguishes these files from files that CATIA exports in Shift-JIS and similar encodings. The content is UTF-8.
 - If `.cat5dev-pull-XXXXXX/` remains, do not delete it until you have restored your files from the `backup/` folder inside it (see [Sync](sync.md#safety-net-on-failure)).
 
 ### Outside the workspace

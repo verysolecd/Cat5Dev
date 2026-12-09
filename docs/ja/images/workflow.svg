@@ -13,7 +13,7 @@
   <rect x="20" y="60" width="210" height="140" rx="10" fill="#EAF2FB" stroke="#2B6CB0" stroke-width="2"/>
   <text x="125" y="95" text-anchor="middle" font-size="18" font-weight="bold" fill="#1A365D">VSCode</text>
   <text x="125" y="125" text-anchor="middle" font-size="14" fill="#2D3748">modules/ フォルダ</text>
-  <text x="125" y="150" text-anchor="middle" font-size="12" fill="#4A5568">.bas_utf / .cls_utf / .frm_utf</text>
+  <text x="125" y="150" text-anchor="middle" font-size="12" fill="#4A5568">.bas / .cls / .frm</text>
   <text x="125" y="178" text-anchor="middle" font-size="13" fill="#4A5568">編集・補完・Lint・整形</text>
 
   <!-- CATIA (memory) -->

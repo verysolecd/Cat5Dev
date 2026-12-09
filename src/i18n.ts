@@ -81,7 +81,7 @@ export const messages = {
         'error.pushFailed': 'プッシュに失敗しました。詳細 Output を確認してください。',
         'error.selectFailed': 'CATIAからVBAプロジェクトを取得できませんでした。\n詳細 Output を確認してください。',
         'error.noModulesDir': 'プッシュ対象の modules ディレクトリがワークスペース内に見つかりません。',
-        'error.noModuleFiles': 'ワークスペース内にプッシュ対象のVBAファイル (.bas_utf, .cls_utf, .frm_utf) が見つかりませんでした。',
+        'error.noModuleFiles': 'ワークスペース内にプッシュ対象のVBAファイル (.bas, .cls, .frm) が見つかりませんでした。',
         'error.checkComponentsFailed': '[Check Components Error]',
 
         // Information messages
@@ -204,7 +204,7 @@ export const messages = {
         'error.pushFailed': 'Push failed. Check the Output panel for details.',
         'error.selectFailed': 'Failed to retrieve VBA projects from CATIA.\nCheck the Output panel for details.',
         'error.noModulesDir': 'The modules directory not found in workspace.',
-        'error.noModuleFiles': 'No VBA files (.bas_utf, .cls_utf, .frm_utf) found in workspace.',
+        'error.noModuleFiles': 'No VBA files (.bas, .cls, .frm) found in workspace.',
         'error.checkComponentsFailed': '[Check Components Error]',
 
         // Information messages
@@ -327,7 +327,7 @@ export const messages = {
         'error.pushFailed': 'Push 失败。详情请检查输出面板。',
         'error.selectFailed': '无法从 CATIA 获取 VBA 项目。\n详情请检查输出面板。',
         'error.noModulesDir': '工作区中未找到 modules 目录。',
-        'error.noModuleFiles': '工作区中未找到可推送的 VBA 文件 (.bas_utf, .cls_utf, .frm_utf)。',
+        'error.noModuleFiles': '工作区中未找到可推送的 VBA 文件 (.bas, .cls, .frm)。',
         'error.checkComponentsFailed': '[检查组件错误]',
 
         // Information messages

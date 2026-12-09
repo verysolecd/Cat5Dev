@@ -270,8 +270,7 @@ cat5dev.toml
 `;
 }
 
-/**
- * cat5dev.toml の [project] セクションから設定を読み込む。
+/** cat5dev.toml の [project] セクションから設定を読み込む。
  * 旧版の `encoding` は使わない（Push / Pull は本文を Unicode のまま運ぶ）。残っていてもエラーにせず無視する。
  */
 export function readProjectSettings(workspaceRoot: string): { targetProject: string; language: string } {
@@ -285,6 +284,41 @@ export function readProjectSettings(workspaceRoot: string): { targetProject: str
     const targetProject = (proj['target_project'] ?? '').replace(/^"|"$/g, '');
     const language = (proj['language'] ?? '').replace(/^"|"$/g, '');
     return { targetProject, language };
+}
+
+export const DEFAULT_MODULES_DIR = 'modules';
+
+/** 读取 toml 的 modules_dir 设置（支持相对路径 / 绝对路径），带路径穿越保护，无设置则返回默认 'modules'。 */
+export function readModulesDir(workspaceRoot: string): string {
+    const tomlPath = path.join(workspaceRoot, 'cat5dev.toml');
+    if (!fs.existsSync(tomlPath)) { return DEFAULT_MODULES_DIR; }
+    let content: string;
+    try { content = fs.readFileSync(tomlPath, 'utf-8'); } catch { return DEFAULT_MODULES_DIR; }
+    const proj = parseToml(content)['project'] ?? {};
+    const raw = (proj['modules_dir'] ?? '').replace(/^"|"$/g, '').trim();
+    if (!raw) { return DEFAULT_MODULES_DIR; }
+    const norm = path.normalize(raw);
+    if (path.isAbsolute(norm)) {
+        // 绝对路径：必须落在 workspace 内
+        const root = path.resolve(workspaceRoot);
+        const abs = path.resolve(norm);
+        if (path.relative(root, abs).startsWith('..') || path.relative(root, abs) === '') {
+            return DEFAULT_MODULES_DIR;
+        }
+        return abs;
+    }
+    // 相对路径：禁止 ".." 段和空段
+    const parts = norm.split(path.sep).filter(Boolean);
+    if (parts.includes('..')) { return DEFAULT_MODULES_DIR; }
+    return norm;
+}
+
+/** 绝对路径，拉/Push/树视图统一走这里。 */
+export function resolveModulesDir(workspaceRoot: string): string {
+    const root = path.resolve(workspaceRoot);
+    const dir = readModulesDir(root);
+    if (path.isAbsolute(dir)) { return dir; }
+    return path.join(root, dir);
 }
 
 /**
@@ -339,6 +373,7 @@ const tomlComments = {
         header: '# Cat5Dev 設定ファイル',
         targetProject: '# 対象の CATIA VBA プロジェクト名',
         language: '# 言語設定 (ja / en)',
+        modulesDir: '# Pull/Push のローカルフォルダ名。既定は "modules"。相対パス（"vba" など）またはワークスペース内の絶対パスを指定可。".." は禁止',
         optionExplicit: '# Option Explicit が宣言されていない場合に警告',
         onErrorResumeNext: '# On Error Resume Next の使用時に警告',
         goto: '# GoTo の使用時に警告 (On Error GoTo は除外)',
@@ -370,6 +405,7 @@ const tomlComments = {
         header: '# Cat5Dev configuration file',
         targetProject: '# Target CATIA VBA project name',
         language: '# Language (ja / en)',
+        modulesDir: '# Local folder for Pull/Push modules. Default: "modules". Relative (e.g. "vba") or absolute path inside the workspace allowed; ".." is forbidden',
         optionExplicit: '# Warn when Option Explicit is not declared',
         onErrorResumeNext: '# Warn on usage of On Error Resume Next',
         goto: '# Warn on GoTo usage (On Error GoTo is excluded)',
@@ -401,6 +437,7 @@ const tomlComments = {
         header: '# Cat5Dev 配置文件',
         targetProject: '# 目标 CATIA VBA 项目名称',
         language: '# 语言设置 (ja / en / zh)',
+        modulesDir: '# Pull/Push 使用的本地文件夹名称。默认 "modules"。可填相对路径（如 "vba"）或 workspace 内绝对路径，禁止包含 ".."',
         optionExplicit: '# 当未声明 Option Explicit 时发出警告',
         onErrorResumeNext: '# 使用 On Error Resume Next 时发出警告',
         goto: '# 使用 GoTo 时发出警告 (不包括 On Error GoTo)',
@@ -443,6 +480,9 @@ target_project = ""
 
 ${c.language}
 language = "${lang}"
+
+${c.modulesDir}
+modules_dir = "${DEFAULT_MODULES_DIR}"
 
 [lint]
 enabled = false

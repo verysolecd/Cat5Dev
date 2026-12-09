@@ -165,7 +165,7 @@ format_on_pull = false             # 格式化通过 Pull 导入的文件
 格式化程序本体 `vbafmt.exe`（位于扩展文件夹的 `bin/` 中）也可以作为独立命令使用。它接收一个文件（或标准输入），并将格式化结果输出到标准输出。它不读取 `cat5dev.toml`，选项通过参数指定（列表见 `vbafmt.exe -h`）。
 
 ```bat
-vbafmt.exe modules\Module1.bas_utf > Module1_formatted.bas_utf
-vbafmt.exe --normalize-comma-spacing modules\Module1.bas_utf
-vbafmt.exe --check modules\Module1.bas_utf   :: 需要格式化时退出码为 1（适用于 CI）
+vbafmt.exe modules\Module1.bas > Module1_formatted.bas
+vbafmt.exe --normalize-comma-spacing modules\Module1.bas
+vbafmt.exe --check modules\Module1.bas   :: 需要格式化时退出码为 1（适用于 CI）
 ```

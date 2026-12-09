@@ -91,7 +91,7 @@ Pull / Push は本文を Unicode のまま運ぶため、日本語など Windows
 ## Lint の波線が出ない／フォーマッタが動かない
 
 - `cat5dev.toml` で `[lint] enabled = true`、`[formatter] enabled = true` になっているか確認してください（既定はどちらも `false` です）。
-- ファイルの拡張子が `.bas_utf` / `.cls_utf` / `.frm_utf` か確認してください。
+- ファイルの拡張子が `.bas` / `.cls` / `.frm` か確認してください。
 - 出力パネルの「CATIA VBA Sync」にエラーが無いか確認してください。
 
 ## 保存するたびにコードが書き換わる

@@ -53,7 +53,7 @@ function fakeLint(t) {
 }
 /** texts: the text of each version (the last one is used for later versions). */
 function document(texts = ['Sub A()\nEnd Sub']) {
-    const uri = { toString: () => 'file:///c%3A/w/modules/Module1.bas_utf' };
+    const uri = { toString: () => 'file:///c%3A/w/modules/Module1.bas' };
     const doc = { uri, version: 1, isClosed: false, lineCount: 2, lineAt: () => ({ text: 'Sub A()' }) };
     doc.getText = () => texts[Math.min(doc.version, texts.length) - 1];
     return doc;

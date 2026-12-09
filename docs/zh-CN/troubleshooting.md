@@ -91,7 +91,7 @@ Pull / Push 以 Unicode 形式传输正文，因此 Windows 系统 ANSI 代码�
 ## Lint 波浪线不显示／格式化程序不工作
 
 - 请确认 `cat5dev.toml` 中已设置 `[lint] enabled = true`、`[formatter] enabled = true`（两者默认均为 `false`）。
-- 请确认文件扩展名为 `.bas_utf` / `.cls_utf` / `.frm_utf`。
+- 请确认文件扩展名为 `.bas` / `.cls` / `.frm`。
 - 请确认输出面板的“CATIA VBA Sync”中没有错误。
 
 ## 每次保存时代码都会被改写

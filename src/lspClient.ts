@@ -7,20 +7,24 @@ import {
     ServerOptions,
     TransportKind,
 } from 'vscode-languageclient/node';
+import { readModulesDir } from './lintConfig';
 
 let client: LanguageClient | undefined;
 
 /** サーバーの索引対象（標準モジュール・クラス・フォーム）。 */
-export const MODULE_GLOB = '**/*.{bas_utf,cls_utf,frm_utf}';
+export const MODULE_GLOB = '**/*.{bas,cls,frm}';
 
 /** クライアント設定を作る（テスト用に切り出し）。
- *  scheme を file に限るのは、git の差分ビューなどのバッファをモジュールとして扱わないため。 */
-export function buildClientOptions(watcher: vscode.FileSystemWatcher): LanguageClientOptions {
+ *  scheme を file に限るのは、git の差分ビューなどのバッファをモジュールとして扱わないため。
+ *  また pattern は modules_dir を基準とし、ワークスペース内の他の bas/cls/frm を CATIA モジュールとして扱わない。 */
+export function buildClientOptions(watcher: vscode.FileSystemWatcher, workspaceRoot?: string): LanguageClientOptions {
+    const dir = workspaceRoot ? readModulesDir(workspaceRoot) : 'modules';
+    const patternBase = `${dir}/**`;
     return {
         documentSelector: [
-            { scheme: 'file', language: 'vb', pattern: '**/*.bas_utf' },
-            { scheme: 'file', language: 'vb', pattern: '**/*.cls_utf' },
-            { scheme: 'file', language: 'vb', pattern: '**/*.frm_utf' },
+            { scheme: 'file', language: 'vb', pattern: `${patternBase}.bas` },
+            { scheme: 'file', language: 'vb', pattern: `${patternBase}.cls` },
+            { scheme: 'file', language: 'vb', pattern: `${patternBase}.frm` },
         ],
         synchronize: { fileEvents: watcher },
     };
@@ -57,10 +61,12 @@ export function startLspClient(context: vscode.ExtensionContext): void {
         debug: { command: serverExe, transport: TransportKind.stdio },
     };
 
+    const wsRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    const modulesDir = wsRoot ? readModulesDir(wsRoot) : 'modules';
     // モジュールの作成・削除・リネーム（Pull による書き換えを含む）をサーバーの索引に通知する
-    const watcher = vscode.workspace.createFileSystemWatcher(MODULE_GLOB);
+    const watcher = vscode.workspace.createFileSystemWatcher(`${modulesDir}/**/*.{bas,cls,frm}`);
     context.subscriptions.push(watcher);
-    const clientOptions = buildClientOptions(watcher);
+    const clientOptions = buildClientOptions(watcher, wsRoot);
 
     client = new LanguageClient(
         'vba-ls',

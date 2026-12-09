@@ -15,7 +15,7 @@ if (vsixIndex !== -1) {
 const workspace = path.join(smokeRoot, 'workspace'); fs.mkdirSync(workspace);
 fs.mkdirSync(path.join(workspace, 'modules'));
 fs.writeFileSync(path.join(workspace, 'cat5dev.toml'), '[project]\nlanguage = "en"\ntarget_project = ""\n[formatter]\nenabled = true\nformat_on_save = false\nnormalize_operator_spacing = true\n');
-fs.writeFileSync(path.join(workspace, 'modules', 'Smoke.bas_utf'), 'Sub Test()\nDim value_ As Long\nDebug.Print value_\nMsgBox Prompt:="hello"\nEnd Sub\n');
+fs.writeFileSync(path.join(workspace, 'modules', 'Smoke.bas'), 'Sub Test()\nDim value_ As Long\nDebug.Print value_\nMsgBox Prompt:="hello"\nEnd Sub\n');
 const executable = process.env.CAT5DEV_CODE_EXE || path.join(process.env.LOCALAPPDATA, 'Programs', 'Microsoft VS Code', 'Code.exe');
 const args = ['--user-data-dir', path.join(smokeRoot, 'profile'), '--extensions-dir', path.join(smokeRoot, 'extensions'),
     '--extensionDevelopmentPath=' + extensionRoot, '--extensionTestsPath=' + path.join(root, 'tests', 'vscodeSmoke.js'),

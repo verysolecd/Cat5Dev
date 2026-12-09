@@ -146,7 +146,7 @@ func TestIdentifierCompletion(t *testing.T) {
 		{name: "日本語の識別子", src: "Sub A()\n    Dim 部品数 As Long\n    部|\nEnd Sub\n", want: []string{"部品数"}},
 		{name: "単一行 If の Then の後", src: "Sub A()\n    If x Then |\nEnd Sub\n", want: []string{"Set", "Call", "MsgBox"}, notWant: []string{"Dim", "Sub"}},
 		{name: "標準モジュールに Me は無い", src: "Sub A()\n    x = |\nEnd Sub\n", notWant: []string{"Me"}},
-		{name: "クラスの Me", uri: "file:///C.cls_utf", src: "Sub A()\n    x = |\nEnd Sub\n", want: []string{"Me"}},
+		{name: "クラスの Me", uri: "file:///C.cls", src: "Sub A()\n    x = |\nEnd Sub\n", want: []string{"Me"}},
 		{name: "数値リテラル", src: "Sub A()\n    x = 1|\nEnd Sub\n", none: true},
 		{name: "Event・UDT は識別子に出さない", src: "Public Event Changed()\nType T\n    a As Long\nEnd Type\nSub A()\n    x = |\nEnd Sub\n", notWant: []string{"Changed", "T", "a"}},
 	})
@@ -233,18 +233,18 @@ func TestWorkspaceIdentifierCompletion(t *testing.T) {
 		file string
 		identCase
 	}{
-		{"clsA.cls_utf", identCase{name: "他モジュールの Public", src: "Sub T()\n    x = |\nEnd Sub\n",
+		{"clsA.cls", identCase{name: "他モジュールの Public", src: "Sub T()\n    x = |\nEnd Sub\n",
 			want:    []string{"Pub", "NewA", "g", "C", "Module1", "frmA", "EKind", "kA", "kB", "Me"},
 			notWant: []string{"Priv", "P", "SetData", "clsA"},
 			kinds: map[string]CompletionItemKind{"Module1": CompletionItemKindModule, "frmA": CompletionItemKindModule,
 				"Pub": CompletionItemKindFunction, "g": CompletionItemKindVariable, "C": CompletionItemKindConstant, "kA": CompletionItemKindEnumMember},
 			detail: map[string]string{"NewA": "Public Function NewA() As clsA", "kA": "EKind.kA"},
 			order:  []string{"Name", "Pub", "MsgBox"}}},
-		{"Module1.bas_utf", identCase{name: "自モジュールの Public は自表の 1 件", src: "Sub T()\n    x = |\nEnd Sub\n",
+		{"Module1.bas", identCase{name: "自モジュールの Public は自表の 1 件", src: "Sub T()\n    x = |\nEnd Sub\n",
 			want: []string{"Pub", "Priv", "P"}, exactly: 1, notWant: []string{"Me"}}},
-		{"Other.bas_utf", identCase{name: "New の後にクラス・フォーム", src: "Sub T()\n    Set o = New |\nEnd Sub\n",
+		{"Other.bas", identCase{name: "New の後にクラス・フォーム", src: "Sub T()\n    Set o = New |\nEnd Sub\n",
 			want: []string{"clsA", "frmA", "Collection"}, notWant: []string{"Module1", "TInfo", "EKind"}}},
-		{"Other.bas_utf", identCase{name: "As の後にワークスペースの型", src: "Sub T()\n    Dim o As |\nEnd Sub\n",
+		{"Other.bas", identCase{name: "As の後にワークスペースの型", src: "Sub T()\n    Dim o As |\nEnd Sub\n",
 			want: []string{"clsA", "frmA", "TInfo", "EKind"}, notWant: []string{"Module1"}, order: []string{"clsA", "Long"}}},
 	} {
 		tc := tc

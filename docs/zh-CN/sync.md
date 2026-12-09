@@ -35,9 +35,9 @@ Cat5Dev 在 CATIA V5 的 VBA 项目与工作区的 `modules/` 文件夹之间传
 ### 导入的内容
 | 类型 | 保存的文件 |
 |------|------------|
-| 标准模块 | `modules/<名称>.bas_utf` |
-| 类模块 | `modules/<名称>.cls_utf` |
-| 用户窗体 | `modules/<名称>.frm_utf`（仅代码部分） |
+| 标准模块 | `modules/<名称>.bas` |
+| 类模块 | `modules/<名称>.cls` |
+| 用户窗体 | `modules/<名称>.frm`（仅代码部分） |
 
 - 文档模块等上述以外的类型不会导入。
 - 用户窗体只导入代码。不处理窗体的设计（控件的布局）和 `.frx` 文件。
@@ -72,7 +72,7 @@ Cat5Dev 在 CATIA V5 的 VBA 项目与工作区的 `modules/` 文件夹之间传
 通过面板顶部的 ☁️↑ 按钮（`CATIA: Push VBA Modules`），将 `modules/` 文件夹中的模块写入 CATIA。
 
 ### 发送的内容
-- `modules/` 下一级的 `.bas_utf` / `.cls_utf` / `.frm_utf` 文件（不包括子文件夹）
+- `modules/` 下一级的 `.bas` / `.cls` / `.frm` 文件（不包括子文件夹）
 - 与 CATIA 的**当前内容**进行比较，只发送有更改或新增的模块。换行符的差异、行尾空白、有无 BOM 不视为差异。
 - 如果没有任何更改，则显示“…均未更改。已跳过 Push。”并结束。
 - 发送的是**已保存到磁盘的内容**。
@@ -110,9 +110,9 @@ Cat5Dev 在 CATIA V5 的 VBA 项目与工作区的 `modules/` 文件夹之间传
 - 其下按以下顺序只显示有文件的类型（显示名称为英文）。
   | 显示名称 | 类型 | 扩展名 |
   |----------|------|--------|
-  | Forms | 用户窗体 | `.frm_utf` |
-  | Modules | 标准模块 | `.bas_utf` |
-  | Class Modules | 类模块 | `.cls_utf` |
+  | Forms | 用户窗体 | `.frm` |
+  | Modules | 标准模块 | `.bas` |
+  | Class Modules | 类模块 | `.cls` |
 - 单击模块即可在编辑器中打开。
 - 当 `modules/` 中的文件或 `cat5dev.toml` 发生变化时，树视图会自动刷新。如需手动刷新，请单击 🔄 按钮。
 

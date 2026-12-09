@@ -207,7 +207,7 @@ function loadLinter(root, language = 'ja') {
 function fakeDocument(text) {
     const lines = text.split(/\r\n|\n/);
     return {
-        uri: { toString: () => 'file:///m.bas_utf' },
+        uri: { toString: () => 'file:///m.bas' },
         getText: () => text,
         lineCount: lines.length,
         lineAt: i => ({ text: lines[i] }),
@@ -222,7 +222,7 @@ test('the linter reports VBA010 with a localized message for the configured code
     const log = [];
     const linter = new VbaLinter(noServer, { appendLine: l => log.push(l) });
     await linter.lintNow(fakeDocument("Sub Main()\r\n    MsgBox \"日本ｱ🙂\"\r\nEnd Sub"));
-    const diags = store.get('file:///m.bas_utf');
+    const diags = store.get('file:///m.bas');
     assert.equal(diags.length, 1);
     assert.equal(diags[0].code, NON_ANSI_DIAGNOSTIC_CODE);
     assert.equal(diags[0].source, 'cat5dev');
@@ -239,12 +239,12 @@ test('the linter logs and skips VBA010 for an unsupported code page, and honours
     const linter = new VbaLinter(noServer, { appendLine: l => log.push(l) });
     await linter.lintNow(fakeDocument('MsgBox "🙂"'));
     await linter.lintNow(fakeDocument('MsgBox "🙂"'));
-    assert.deepEqual(store.get('file:///m.bas_utf'), []);
+    assert.deepEqual(store.get('file:///m.bas'), []);
     assert.equal(log.filter(l => l.includes('65001')).length, 1);
 
     fs.writeFileSync(path.join(root, 'cat5dev.toml'), '[lint]\nenabled = true\n[lint.rules]\nnon_ansi_character = false\nansi_code_page = 932\n');
     await linter.lintNow(fakeDocument('MsgBox "🙂"'));
-    assert.deepEqual(store.get('file:///m.bas_utf'), []);
+    assert.deepEqual(store.get('file:///m.bas'), []);
     linter.dispose();
 });
 

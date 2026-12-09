@@ -112,7 +112,7 @@ func TestSignatureParameterLabels(t *testing.T) {
 
 // ワークスペースのクラスのメソッドと、他の標準モジュールの Public。
 func TestSignatureHelpWorkspace(t *testing.T) {
-	files := map[string]string{"clsCalc.cls_utf": "Public Function Calc(ByVal a As Long, ByVal b As Long) As Long\nEnd Function\n"}
+	files := map[string]string{"clsCalc.cls": "Public Function Calc(ByVal a As Long, ByVal b As Long) As Long\nEnd Function\n"}
 	for k, v := range wsFixture {
 		files[k] = v
 	}
@@ -125,7 +125,7 @@ func TestSignatureHelpWorkspace(t *testing.T) {
 		{"Sub T()\n    Set x = NewA(|\nEnd Sub\n", "NewA() As clsA", 0},
 		{"Sub T()\n    Module1.Pub |\nEnd Sub\n", "Pub()", 0},
 	} {
-		doc, line, char := wsDocAt(t, types, dir, "Other.bas_utf", tc.src)
+		doc, line, char := wsDocAt(t, types, dir, "Other.bas", tc.src)
 		sh := BuildSignatureHelp(doc, line, char)
 		if sh == nil || sh.Signatures[0].Label != tc.label || sh.ActiveParameter != tc.ap {
 			t.Errorf("%q: %+v", tc.src, sh)

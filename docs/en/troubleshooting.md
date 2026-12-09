@@ -91,7 +91,7 @@ Pull / Push carry the text as Unicode, so characters that the system ANSI code p
 ## No Lint squiggles / the formatter does not run
 
 - Check that `cat5dev.toml` has `[lint] enabled = true` and `[formatter] enabled = true` (both default to `false`).
-- Check that the file extension is `.bas_utf` / `.cls_utf` / `.frm_utf`.
+- Check that the file extension is `.bas` / `.cls` / `.frm`.
 - Check "CATIA VBA Sync" in the Output panel for errors.
 
 ## Code changes every time I save

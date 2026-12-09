@@ -73,7 +73,7 @@ func newModuleEntry(name string, kind ModuleKind, path, uri, text string, lines 
 	return e
 }
 
-// newModuleEntryForURI は開いている文書の entry を作る。*_utf 以外の拡張子なら nil。
+// newModuleEntryForURI は開いている文書の entry を作る。* 以外の拡張子なら nil。
 func newModuleEntryForURI(uri, text string, lines []string, table *SymbolTable, gen int) *ModuleEntry {
 	name, kind, ok := moduleIdentityOfURI(uri)
 	if !ok {
