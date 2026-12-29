@@ -1,0 +1,85 @@
+# Cat5Dev 配置文件
+
+[project]
+# 目标 CATIA VBA 项目名称
+target_project = "CATEM"
+
+# 显示语言 (zh = 中文 / en = English)
+language = "zh"
+
+# Pull/Push 使用的本地文件夹名称。默认 "modules"。可填相对路径（如 "vba"）或 workspace 内绝对路径，禁止包含 ".."
+modules_dir = "LauncherCore"
+
+[lint]
+# 启用 Lint（true = 启用，false = 禁用）
+enabled = true
+
+[lint.rules]
+# 当未声明 Option Explicit 时发出警告
+option_explicit = true
+
+# 使用 On Error Resume Next 时发出警告
+on_error_resume_next = false
+
+# 使用 GoTo 时发出警告 (不包括 On Error GoTo)
+goto = false
+
+# 单行字符数超过指定值时发出警告 (0 = 禁用)
+max_line_length = 100
+
+# 变量已声明但未使用时发出警告
+unused_variables = true
+
+# 嵌套深度超过阈值时发出警告 (0 = 禁用)
+max_nesting_depth = 5
+
+# Sub/Function 行数超过阈值时发出警告 (0 = 禁用)
+max_function_lines = 300
+
+# 将括号不匹配报告为错误
+unmatched_parens = true
+
+# 将缺少 End If / End Sub / End Function 等报告为错误
+unmatched_blocks = true
+
+# 对 CATIA 的 VBA（Windows 的 ANSI 代码页）无法表示的字符发出警告 (Push 后会被替换为 ? 等字符)
+non_ansi_character = true
+
+# non_ansi_character 判断所用的代码页 (936 = 简体中文 / 1252 = English / 0 = 自动检测系统设置)
+# 切换语言时会自动改写为该语言对应的值 (zh = 936 / en = 1252)
+ansi_code_page = 936
+
+[formatter]
+# 启用或禁用格式化程序
+enabled = false
+
+# 每个缩进级别的空格数
+indent_size = 4
+
+# 自动大写 VBA 关键字 (If, Dim, Sub 等)
+capitalize_keywords = true
+
+# 自动修正缩进
+fix_indentation = true
+
+# 删除行尾空白字符
+trim_trailing_space = true
+
+# 确保换行符 (_) 前有空格
+ensure_continuation_space = true
+
+# 将换行行缩进一个级别
+indent_continuation_lines = true
+
+# 连续空行的最大数量 (0 = 禁用)
+max_blank_lines = 2
+
+# 自动格式化 on save
+format_on_save = false
+
+# 自动格式化 Pull 下来的文件
+format_on_pull = false
+
+[editor]
+# 面包屑符号排序 (position = 源顺序 / name = 名称 / type = 类型)
+breadcrumbs_sort = "name"
